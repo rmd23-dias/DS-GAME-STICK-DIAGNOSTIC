@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.PI
 
 private val Navy = Color(0xFF080D1D)
 private val Panel = Color(0xFF151D35)
@@ -41,6 +45,19 @@ class MainActivity : ComponentActivity() {
     private var rightY by mutableFloatStateOf(0f)
     private var l2 by mutableFloatStateOf(0f)
     private var r2 by mutableFloatStateOf(0f)
+    private var rawLeftX = 0f
+    private var rawLeftY = 0f
+    private var rawRightX = 0f
+    private var rawRightY = 0f
+    private var centerLeftX = 0f
+    private var centerLeftY = 0f
+    private var centerRightX = 0f
+    private var centerRightY = 0f
+    private var deadzone by mutableFloatStateOf(0.12f)
+    private var leftMaxRadius by mutableFloatStateOf(0f)
+    private var rightMaxRadius by mutableFloatStateOf(0f)
+    private val leftSectors = mutableStateListOf<Int>()
+    private val rightSectors = mutableStateListOf<Int>()
     private val pressedButtons = mutableStateListOf<String>()
     private var reportHistory by mutableStateOf("")
     private var controllerCode by mutableStateOf("")
@@ -67,10 +84,20 @@ class MainActivity : ComponentActivity() {
                         AxisCard("ANALOG KIRI Y", leftY)
                         AxisCard("ANALOG KANAN X", rightX)
                         AxisCard("ANALOG KANAN Y", rightY)
+                        Text("ANALISIS ANALOG 360°", color = Color.White, fontSize = 16.sp)
+                        InfoCard("ANALOG KIRI", analogSummary(leftX, leftY, leftMaxRadius, leftSectors.size))
+                        InfoCard("ANALOG KANAN", analogSummary(rightX, rightY, rightMaxRadius, rightSectors.size))
+                        Text("Deadzone aplikasi: ${String.format(Locale.US, "%.0f", deadzone * 100)}%", color = Muted, fontSize = 12.sp)
+                        Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { calibrateCenter() }, modifier = Modifier.weight(1f)) { Text("KALIBRASI TENGAH") }
+                            OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.weight(1f)) { Text("RESET ANALOG") }
+                        }
+                        Text("Gerakkan analog mengelilingi tepi sampai 360° untuk mengisi sektor. Lepaskan stik sebelum kalibrasi titik tengah. Kalibrasi dan deadzone hanya memengaruhi tampilan/hasil tes aplikasi, bukan input game lain.", color = Muted, fontSize = 11.sp)
                         Text("TES TRIGGER", color = Color.White, fontSize = 16.sp)
                         AxisCard("L2 / LT", l2, true)
                         AxisCard("R2 / RT", r2, true)
-                        OutlinedButton(onClick = { leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; pressedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
+                        OutlinedButton(onClick = { rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f; leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; resetAnalogAnalysis(); pressedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
                         Text("DATA SERVIS", color = Color.White, fontSize = 16.sp)
                         OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik (contoh: DS4-001)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan pemeriksaan / perbaikan") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
@@ -105,7 +132,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
@@ -146,6 +173,50 @@ class MainActivity : ComponentActivity() {
             }
         } catch (error: Exception) { Toast.makeText(this, "Gagal membuat PDF: ${error.message}", Toast.LENGTH_LONG).show() } finally { pdf.close() }
     }
+    private fun correctAxis(value: Float, center: Float): Float {
+        val corrected = (value - center) / (1f - abs(center)).coerceAtLeast(0.5f)
+        return corrected.coerceIn(-1f, 1f)
+    }
+
+    private fun applyDeadzone(value: Float, zone: Float): Float {
+        val magnitude = abs(value)
+        if (magnitude <= zone) return 0f
+        return (value.signValue() * ((magnitude - zone) / (1f - zone).coerceAtLeast(0.01f))).coerceIn(-1f, 1f)
+    }
+
+    private fun Float.signValue(): Float = if (this < 0f) -1f else 1f
+
+    private fun recordAnalog(x: Float, y: Float, sectors: MutableList<Int>, left: Boolean) {
+        val radius = hypot(x, y).coerceAtMost(1.4142f)
+        if (left && radius > leftMaxRadius) leftMaxRadius = radius
+        if (!left && radius > rightMaxRadius) rightMaxRadius = radius
+        if (radius > 0.55f) {
+            val angle = atan2(y, x)
+            val sector = (((angle + PI) / (2.0 * PI)) * 36.0).toInt().coerceIn(0, 35)
+            if (!sectors.contains(sector)) sectors.add(sector)
+        }
+    }
+
+    private fun analogSummary(x: Float, y: Float, maxRadius: Float, sectorCount: Int): String {
+        val radius = hypot(x, y)
+        val drift = if (radius < deadzone) "Dalam deadzone" else "Ada pergeseran ${fmt(radius)}"
+        val coverage = (sectorCount * 100 / 36)
+        return "Posisi X/Y: ${fmt(x)} / ${fmt(y)}\\nJarak dari tengah: ${fmt(radius)}\\nStatus titik tengah: $drift\\nJangkauan maksimum: ${fmt(maxRadius)}\\nCakupan putaran: $sectorCount/36 sektor ($coverage%)"
+    }
+
+    private fun calibrateCenter() {
+        centerLeftX = rawLeftX; centerLeftY = rawLeftY
+        centerRightX = rawRightX; centerRightY = rawRightY
+        leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
+        Toast.makeText(this, "Titik tengah disimpan untuk pemeriksaan aplikasi", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun resetAnalogAnalysis() {
+        leftMaxRadius = 0f; rightMaxRadius = 0f
+        leftSectors.clear(); rightSectors.clear()
+        centerLeftX = 0f; centerLeftY = 0f; centerRightX = 0f; centerRightY = 0f
+    }
+
     private fun fmt(value: Float): String = String.format(Locale.US, "%.2f", value)
     private fun isControllerEvent(event: KeyEvent): Boolean {
         val sources = event.device?.sources ?: event.source
@@ -183,8 +254,14 @@ class MainActivity : ComponentActivity() {
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
-            leftX = axis(event, MotionEvent.AXIS_X); leftY = axis(event, MotionEvent.AXIS_Y)
-            rightX = axis(event, MotionEvent.AXIS_Z, MotionEvent.AXIS_RX); rightY = axis(event, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
+            rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
+            rawRightX = axis(event, MotionEvent.AXIS_Z, MotionEvent.AXIS_RX); rawRightY = axis(event, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
+            leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
+            leftY = applyDeadzone(correctAxis(rawLeftY, centerLeftY), deadzone)
+            rightX = applyDeadzone(correctAxis(rawRightX, centerRightX), deadzone)
+            rightY = applyDeadzone(correctAxis(rawRightY, centerRightY), deadzone)
+            recordAnalog(leftX, leftY, leftSectors, true)
+            recordAnalog(rightX, rightY, rightSectors, false)
             l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
             lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
         }
