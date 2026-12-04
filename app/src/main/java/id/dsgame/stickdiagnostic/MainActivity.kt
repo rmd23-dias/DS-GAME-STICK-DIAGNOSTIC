@@ -1,6 +1,14 @@
 package id.dsgame.stickdiagnostic
 
 import android.os.Bundle
+import android.content.ContentValues
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -34,10 +42,12 @@ class MainActivity : ComponentActivity() {
     private var l2 by mutableFloatStateOf(0f)
     private var r2 by mutableFloatStateOf(0f)
     private val pressedButtons = mutableStateListOf<String>()
+    private var reportHistory by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshConnectedControllers()
+        reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
                 Surface(Modifier.fillMaxSize(), color = Navy) {
@@ -59,6 +69,8 @@ class MainActivity : ComponentActivity() {
                         AxisCard("L2 / LT", l2, true)
                         AxisCard("R2 / RT", r2, true)
                         OutlinedButton(onClick = { leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; pressedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
+                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN HASIL & EKSPOR PDF") }
+                        InfoCard("RIWAYAT LAPORAN TERAKHIR", reportHistory)
                         InfoCard("DONASI DS GAME", "Donasi bersifat sukarela. Semua fitur tetap dapat digunakan tanpa donasi. QRIS akan dimasukkan setelah gambar asli tersedia dan diuji pindai.")
                         Text("Catatan: pembacaan sumbu bergantung pada jenis stik, Android, dan pemetaan tombol perangkat. Nilai ini bukan bukti pasti kerusakan komponen.", color = Muted, fontSize = 11.sp)
                     }
@@ -86,6 +98,35 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun saveAndExportReport() {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+        val report = "DS GAME STICK DIAGNOSTIC\\nTanggal: $stamp\\nPerangkat: $controllerName\\nStatus: $controllerStatus\\nInput terakhir: $lastInput\\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\\n\\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\\nDeveloped by DS GAME | Created by RMD"
+        val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
+        val old = prefs.getString("history", "") ?: ""
+        val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\\n")
+        prefs.edit().putString("history", history).apply()
+        reportHistory = history
+        val pdf = PdfDocument()
+        val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
+        val paint = Paint().apply { textSize = 12f; color = android.graphics.Color.BLACK; isAntiAlias = true }
+        var y = 48f
+        report.lines().forEach { line -> if (y <= 800f) { page.canvas.drawText(line.take(92), 40f, y, paint); y += 22f } }
+        pdf.finishPage(page)
+        try {
+            val fileName = "DS-GAME-Report-${stamp.replace(":", "-").replace(" ", "_")}.pdf"
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, fileName); put(MediaStore.Downloads.MIME_TYPE, "application/pdf"); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DS GAME") }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IllegalStateException("Tidak dapat membuat file PDF")
+                contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) } ?: throw IllegalStateException("Tidak dapat menulis PDF")
+                Toast.makeText(this, "Laporan PDF tersimpan di Download/DS GAME", Toast.LENGTH_LONG).show()
+            } else {
+                val dir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+                val file = java.io.File(dir, fileName); file.outputStream().use { pdf.writeTo(it) }
+                Toast.makeText(this, "PDF tersimpan di folder dokumen aplikasi", Toast.LENGTH_LONG).show()
+            }
+        } catch (error: Exception) { Toast.makeText(this, "Gagal membuat PDF: ${error.message}", Toast.LENGTH_LONG).show() } finally { pdf.close() }
+    }
+    private fun fmt(value: Float): String = String.format(Locale.US, "%.2f", value)
     private fun isControllerEvent(event: KeyEvent): Boolean {
         val sources = event.device?.sources ?: event.source
         return (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) || (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK)
