@@ -9,7 +9,7 @@ Controller testing and service reports for Android, with planned companion packa
 - [x] Android application foundation added
 - [ ] Test on physical Android devices and controllers
 - [ ] Add original DS GAME QRIS image and verify scan readability
-- [ ] Persistent test history and PDF export
+- [x] Local test history (up to 20 entries) and PDF export\n- [x] Controller code/name and service inspection/repair notes in reports
 - [ ] PS3 and PS4 console packages
 
 ## Platforms
