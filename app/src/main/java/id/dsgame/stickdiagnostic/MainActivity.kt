@@ -70,10 +70,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); refreshConnectedControllers() }
 
     private fun refreshConnectedControllers() {
-        val devices = InputDevice.getDeviceIds().mapNotNull { InputDevice.getDevice(it) }.filter {
-            (it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) || (it.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK)
+        val devices = mutableListOf<InputDevice>()
+        InputDevice.getDeviceIds().forEach { deviceId ->
+            val device: InputDevice? = InputDevice.getDevice(deviceId)
+            if (device != null) {
+                val sourceMask: Int = device.sources
+                val isGamepad = (sourceMask and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                val isJoystick = (sourceMask and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+                if (isGamepad || isJoystick) devices.add(device)
+            }
         }
-        if (devices.isNotEmpty()) { controllerName = devices.joinToString(", ") { it.name }; controllerStatus = "Perangkat input terdeteksi: " + devices.size }
+        if (devices.isNotEmpty()) {
+            controllerName = devices.joinToString(", ") { device -> device.name }
+            controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
+        }
     }
 
     private fun isControllerEvent(event: KeyEvent): Boolean {
