@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\\nTanggal: $stamp\\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\\nPerangkat: $controllerName\\nStatus: $controllerStatus\\nInput terakhir: $lastInput\\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\\n\\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
