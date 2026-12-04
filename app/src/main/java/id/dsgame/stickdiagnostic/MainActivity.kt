@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\\nTanggal: $stamp\\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\\nPerangkat: $controllerName\\nStatus: $controllerStatus\\nInput terakhir: $lastInput\\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\\n\\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)}\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
@@ -115,7 +115,22 @@ class MainActivity : ComponentActivity() {
         val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
         val paint = Paint().apply { textSize = 12f; color = android.graphics.Color.BLACK; isAntiAlias = true }
         var y = 48f
-        report.lines().forEach { line ->\n            val words = line.split(" ")\n            var current = ""\n            words.forEach { word ->\n                val candidate = if (current.isEmpty()) word else "$current $word"\n                if (paint.measureText(candidate) > 510f && current.isNotEmpty()) {\n                    if (y <= 800f) page.canvas.drawText(current, 40f, y, paint)\n                    y += 18f; current = word\n                } else current = candidate\n            }\n            if (current.isNotEmpty() && y <= 800f) { page.canvas.drawText(current, 40f, y, paint); y += 18f }\n        }
+        report.lines().forEach { line ->
+            val words = line.split(" ")
+            var current = ""
+            words.forEach { word ->
+                val candidate = if (current.isEmpty()) word else "$current $word"
+                if (paint.measureText(candidate) > 510f && current.isNotEmpty()) {
+                    if (y <= 800f) page.canvas.drawText(current, 40f, y, paint)
+                    y += 18f
+                    current = word
+                } else current = candidate
+            }
+            if (current.isNotEmpty() && y <= 800f) {
+                page.canvas.drawText(current, 40f, y, paint)
+                y += 18f
+            }
+        }
         pdf.finishPage(page)
         try {
             val fileName = "DS-GAME-Report-${stamp.replace(":", "-").replace(" ", "_")}.pdf"
