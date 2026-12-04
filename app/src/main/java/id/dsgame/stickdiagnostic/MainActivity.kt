@@ -87,6 +87,8 @@ class MainActivity : ComponentActivity() {
                         Text("ANALISIS ANALOG 360°", color = Color.White, fontSize = 16.sp)
                         InfoCard("ANALOG KIRI", analogSummary(leftX, leftY, leftMaxRadius, leftSectors.size))
                         InfoCard("ANALOG KANAN", analogSummary(rightX, rightY, rightMaxRadius, rightSectors.size))
+                        Text("DIAGNOSIS AWAL", color = Color.White, fontSize = 16.sp)
+                        InfoCard("SARAN PEMERIKSAAN", diagnosisSummary())
                         Text("Deadzone aplikasi: ${String.format(Locale.US, "%.0f", deadzone * 100)}%", color = Muted, fontSize = 12.sp)
                         Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,6 +129,9 @@ class MainActivity : ComponentActivity() {
         if (devices.isNotEmpty()) {
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
+        } else {
+            controllerName = "-"
+            controllerStatus = "Belum ada stik terdeteksi"
         }
     }
 
@@ -202,6 +207,19 @@ class MainActivity : ComponentActivity() {
         val drift = if (radius < deadzone) "Dalam deadzone" else "Ada pergeseran ${fmt(radius)}"
         val coverage = (sectorCount * 100 / 36)
         return "Posisi X/Y: ${fmt(x)} / ${fmt(y)}\nJarak dari tengah: ${fmt(radius)}\nStatus titik tengah: $drift\nJangkauan maksimum: ${fmt(maxRadius)}\nCakupan putaran: $sectorCount/36 sektor ($coverage%)"
+    }
+
+    private fun diagnosisSummary(): String {
+        val leftOffset = hypot(rawLeftX - centerLeftX, rawLeftY - centerLeftY)
+        val rightOffset = hypot(rawRightX - centerRightX, rawRightY - centerRightY)
+        val notes = mutableListOf<String>()
+        if (leftOffset > 0.12f) notes.add("Analog kiri menunjukkan offset " + fmt(leftOffset) + ". Periksa titik tengah, kebersihan potensiometer, dan keausan.")
+        if (rightOffset > 0.12f) notes.add("Analog kanan menunjukkan offset " + fmt(rightOffset) + ". Periksa titik tengah, kebersihan potensiometer, dan keausan.")
+        if (leftSectors.size >= 18 && leftMaxRadius < 0.75f) notes.add("Jangkauan analog kiri tampak terbatas. Periksa mekanisme, potensiometer, dan jalur PCB.")
+        if (rightSectors.size >= 18 && rightMaxRadius < 0.75f) notes.add("Jangkauan analog kanan tampak terbatas. Periksa mekanisme, potensiometer, dan jalur PCB.")
+        if (notes.isEmpty()) notes.add("Belum terlihat indikasi kuat dari data yang terkumpul. Selesaikan sapuan 360° dan uji semua tombol untuk hasil lebih baik.")
+        notes.add("Saran ini indikasi awal, bukan vonis kerusakan komponen.")
+        return notes.joinToString("\\n")
     }
 
     private fun calibrateCenter() {
