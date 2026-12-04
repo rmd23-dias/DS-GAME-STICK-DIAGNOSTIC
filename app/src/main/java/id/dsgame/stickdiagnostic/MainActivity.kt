@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {
         val radius = hypot(x, y)
         val drift = if (radius < deadzone) "Dalam deadzone" else "Ada pergeseran ${fmt(radius)}"
         val coverage = (sectorCount * 100 / 36)
-        return "Posisi X/Y: ${fmt(x)} / ${fmt(y)}\\nJarak dari tengah: ${fmt(radius)}\\nStatus titik tengah: $drift\\nJangkauan maksimum: ${fmt(maxRadius)}\\nCakupan putaran: $sectorCount/36 sektor ($coverage%)"
+        return "Posisi X/Y: ${fmt(x)} / ${fmt(y)}\nJarak dari tengah: ${fmt(radius)}\nStatus titik tengah: $drift\nJangkauan maksimum: ${fmt(maxRadius)}\nCakupan putaran: $sectorCount/36 sektor ($coverage%)"
     }
 
     private fun calibrateCenter() {
