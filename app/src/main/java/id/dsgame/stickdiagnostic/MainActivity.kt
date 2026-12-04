@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
     private var r2 by mutableFloatStateOf(0f)
     private val pressedButtons = mutableStateListOf<String>()
     private var reportHistory by mutableStateOf("")
+    private var controllerCode by mutableStateOf("")
+    private var repairNotes by mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +71,9 @@ class MainActivity : ComponentActivity() {
                         AxisCard("L2 / LT", l2, true)
                         AxisCard("R2 / RT", r2, true)
                         OutlinedButton(onClick = { leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; pressedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
+                        Text("DATA SERVIS", color = Color.White, fontSize = 16.sp)
+                        OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik (contoh: DS4-001)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan pemeriksaan / perbaikan") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN HASIL & EKSPOR PDF") }
                         InfoCard("RIWAYAT LAPORAN TERAKHIR", reportHistory)
                         InfoCard("DONASI DS GAME", "Donasi bersifat sukarela. Semua fitur tetap dapat digunakan tanpa donasi. QRIS akan dimasukkan setelah gambar asli tersedia dan diuji pindai.")
@@ -110,7 +115,7 @@ class MainActivity : ComponentActivity() {
         val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
         val paint = Paint().apply { textSize = 12f; color = android.graphics.Color.BLACK; isAntiAlias = true }
         var y = 48f
-        report.lines().forEach { line -> if (y <= 800f) { page.canvas.drawText(line.take(92), 40f, y, paint); y += 22f } }
+        report.lines().forEach { line ->\n            val words = line.split(" ")\n            var current = ""\n            words.forEach { word ->\n                val candidate = if (current.isEmpty()) word else "$current $word"\n                if (paint.measureText(candidate) > 510f && current.isNotEmpty()) {\n                    if (y <= 800f) page.canvas.drawText(current, 40f, y, paint)\n                    y += 18f; current = word\n                } else current = candidate\n            }\n            if (current.isNotEmpty() && y <= 800f) { page.canvas.drawText(current, 40f, y, paint); y += 18f }\n        }
         pdf.finishPage(page)
         try {
             val fileName = "DS-GAME-Report-${stamp.replace(":", "-").replace(" ", "_")}.pdf"
