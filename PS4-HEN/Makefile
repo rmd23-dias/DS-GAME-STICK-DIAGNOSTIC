@@ -52,8 +52,12 @@ pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png
 	$(BIN)/create-gp4 -out $@ --content-id=$(CONTENT_ID) --files "$^"
 
 pkg: pkg.gp4
+	rm -rf dist
 	mkdir -p dist
-	$(BIN)/PkgTool.Core pkg_build pkg.gp4 dist
+	$(BIN)/PkgTool.Core pkg_build pkg.gp4 .
+	test -s "$(CONTENT_ID).pkg"
+	mv "$(CONTENT_ID).pkg" dist/
+	test -s "dist/$(CONTENT_ID).pkg"
 
 clean:
 	rm -rf $(INTDIR) eboot.bin pkg.gp4 dist sce_sys/param.sfo
