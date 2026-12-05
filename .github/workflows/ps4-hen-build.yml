@@ -1,4 +1,5 @@
 name: PS4 HEN PKG build
+# Rebuild the neon UI branch after SDK compatibility updates
 
 on:
   push:
