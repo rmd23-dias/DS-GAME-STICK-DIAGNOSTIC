@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var guidedTestActive by mutableStateOf(false)
     private var guidedTestIndex by mutableIntStateOf(0)
     private var calibrationStatus by mutableStateOf("Belum dikalibrasi otomatis")
+    private var calibrationSavedStatus by mutableStateOf("Profil kalibrasi belum disimpan")
     private val calibrationHandler = Handler(Looper.getMainLooper())
     private var reportHistory by mutableStateOf("")
     private var controllerCode by mutableStateOf("")
@@ -78,6 +79,13 @@ class MainActivity : ComponentActivity() {
         refreshConnectedControllers()
         refreshUsbStatus()
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
+        val calibrationPrefs = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
+        centerLeftX = calibrationPrefs.getFloat("centerLeftX", 0f)
+        centerLeftY = calibrationPrefs.getFloat("centerLeftY", 0f)
+        centerRightX = calibrationPrefs.getFloat("centerRightX", 0f)
+        centerRightY = calibrationPrefs.getFloat("centerRightY", 0f)
+        deadzone = calibrationPrefs.getFloat("deadzone", 0.12f)
+        if (calibrationPrefs.getBoolean("saved", false)) calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
                 Surface(Modifier.fillMaxSize(), color = Navy) {
@@ -356,6 +364,12 @@ class MainActivity : ComponentActivity() {
         centerRightX = rawRightX; centerRightY = rawRightY
         leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
         Toast.makeText(this, "Titik tengah disimpan untuk pemeriksaan aplikasi", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun saveCalibrationProfile() {
+        getSharedPreferences("ds_game_calibration", MODE_PRIVATE).edit().putFloat("centerLeftX", centerLeftX).putFloat("centerLeftY", centerLeftY).putFloat("centerRightX", centerRightX).putFloat("centerRightY", centerRightY).putFloat("deadzone", deadzone).putBoolean("saved", true).apply()
+        calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
+        Toast.makeText(this, "Profil kalibrasi tersimpan di aplikasi", Toast.LENGTH_LONG).show()
     }
 
     private fun resetAnalogAnalysis() {
