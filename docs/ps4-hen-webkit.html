@@ -22,7 +22,24 @@
 <article class="card"><div class="tag">ALTERNATIF HOST · MULTI-FIRMWARE</div><h2>Karo218</h2><p>Host jailbreak populer dengan pilihan payload berdasarkan firmware. Dokumentasi ConsoleMods mencantumkan Karo untuk 5.05 dan 6.72–14.02. Pastikan opsi yang dipilih memang untuk firmware konsol.</p><div class="facts"><div><b>Target:</b> termasuk 9.00–13.52</div><div><b>Mode:</b> host melalui browser atau User Guide</div><div><b>Catatan:</b> halaman dapat meminta reload saat cache pertama kali dibuat</div></div><a class="btn" href="https://karo218.ir/" target="_blank" rel="noopener">Buka Karo218 ↗</a><div class="source">Sumber: Karo218 / panduan ConsoleMods</div></article>
 </div>
 
-<h2 class="section">Peta firmware 9.00–13.52</h2>
+
+<h2 class="section">Pilih firmware PS4 kamu</h2>
+<div class="info" id="firmware-tool">
+  <h3>Firmware Selector DS GAME</h3>
+  <p>Pilih versi persis dari Settings → System → System Information. Selector ini memberi arah host berdasarkan dokumentasi yang tersedia; tetap baca petunjuk host sebelum menjalankan exploit.</p>
+  <label for="fw-select" style="display:block;margin:14px 0 6px;font-size:12px;font-weight:800;color:#fda4af">VERSI FIRMWARE</label>
+  <select id="fw-select" style="width:100%;max-width:360px;background:#09090c;color:#fff;border:1px solid #555;padding:12px;border-radius:10px;font:inherit">
+    <option value="">-- Pilih firmware --</option>
+    <option>9.00</option><option>9.03</option><option>9.04</option><option>9.50</option><option>9.51</option><option>9.60</option>
+    <option>10.00</option><option>10.01</option><option>10.50</option><option>10.70</option><option>10.71</option>
+    <option>11.00</option><option>11.02</option><option>11.50</option><option>11.51</option><option>12.00</option><option>12.02</option>
+    <option>12.50</option><option>12.52</option><option>13.00</option><option>13.02</option><option>13.04</option><option>13.50</option><option>13.52</option>
+  </select>
+  <div id="fw-result" aria-live="polite" style="margin-top:14px;padding:14px;border:1px solid #ffffff20;border-radius:10px;background:#09090c;color:#ddd;font-size:13px">
+    Pilih firmware untuk melihat jalur host yang disarankan.
+  </div>
+</div>
+\n<h2 class="section">Peta firmware 9.00–13.52</h2>
 <p class="muted">Ringkasan jalur yang disebutkan dokumentasi komunitas. Ini bukan jaminan setiap host atau payload akan berhasil pada semua unit.</p>
 <div class="tablewrap"><table><thead><tr><th>Firmware PS4</th><th>Jalur WebKit yang tersedia</th><th>Kernel / HEN</th><th>Catatan</th></tr></thead><tbody>
 <tr><td>9.00–9.60</td><td>PSFree + Lapse; CSSFontFace juga tersedia pada rentang tertentu</td><td>GoldHEN / HEN sesuai host</td><td>Gunakan cabang 9.00–9.60 pada AIO; jangan pilih host 13.xx.</td></tr>
@@ -43,4 +60,43 @@
 <div class="notice"><b>Penting sebelum aktivasi:</b> cek firmware lewat Settings → System → System Information. Jangan update PS4 hanya demi mencoba host tertentu. Jailbreak PS4 umumnya tidak permanen setelah restart penuh, sehingga perlu aktivasi ulang. Exploit kernel dapat menyebabkan browser crash, konsol restart, atau kehilangan data; backup save penting terlebih dahulu. Gunakan hanya pada konsol milik sendiri dan jangan jalankan payload yang tidak jelas asalnya.</div>
 <div class="info"><h3>Alur aman yang disarankan</h3><p>1) Catat firmware persisnya. 2) Buka PS4 AIO atau host yang dokumentasinya mencantumkan firmware tersebut. 3) Biarkan cache selesai jika diminta. 4) Pilih HEN/GoldHEN yang cocok dengan firmware. 5) Jika gagal, baca pesan error dan panduan host—jangan mencampur payload antarfirmware.</p></div>
 <p class="muted">Pemeriksaan sumber: 6 Desember 2026. Status exploit dan payload dapat berubah; selalu baca README serta catatan rilis terbaru. DS GAME STORE tidak berafiliasi dengan Sony, GoldHEN, Karo, atau proyek host yang ditautkan.</p>
-</main><footer><div class="wrap">DS GAME STORE · Developed by DS GAME · Created by RMD</div></footer></body></html>
+</main><footer><div class="wrap">DS GAME STORE · Developed by DS GAME · Created by RMD</div></footer>
+<script>
+(() => {
+ const select=document.getElementById('fw-select');
+ const result=document.getElementById('fw-result');
+ if(!select||!result)return;
+ const aio='https://eddieygaming.github.io/ps4aio/';
+ const kitty='https://webkitty.arabpixel.net/';
+ const gold='https://github.com/GoldHEN/GoldHEN/releases';
+ function show(){
+  const v=select.value;
+  if(!v){result.textContent='Pilih firmware untuk melihat jalur host yang disarankan.';return;}
+  const n=Number(v);
+  let path='',detail='',warning='';
+  if(n>=9 && n<=9.60){
+   path='PSFree + Lapse (cek cabang versi tepat)';
+   detail='Gunakan PS4 AIO dan pilih firmware persis. WebKitty dapat menjadi host alternatif bila README-nya mencantumkan versi ini.';
+  } else if(n>=10 && n<=11.02){
+   path='CSSFontFace; Slopkit tercantum untuk sebagian firmware 11.xx';
+   detail='Utamakan selector PS4 AIO. Pada 11.00/11.02 periksa pilihan exploit yang ditampilkan host, jangan memilih hanya berdasarkan rentang umum.';
+  } else if(n>11.02 && n<=12.02){
+   path='Slopkit';
+   detail='Periksa cabang Slopkit dan payload HEN yang dinyatakan cocok untuk firmware persis ini.';
+  } else if(n>=12.50 && n<=13.00){
+   path='Slopkit + jalur Netctrl / Poopsploit sesuai dokumentasi';
+   detail='Lapse telah dipatch mulai 12.50. Jangan pilih Lapse untuk rentang ini.';
+  } else if(n>=13.02 && n<=13.52){
+   path='Slopkit Relapse';
+   detail='Gunakan cabang Relapse yang tepat. Jangan menyamakan 13.50 dengan 13.52; periksa catatan rilis payload.';
+  } else {
+   result.innerHTML='<b>Belum ada rekomendasi di selector.</b><p>Firmware ini tidak termasuk rentang yang kami tampilkan. Jangan jalankan payload dari rentang lain.</p>';
+   return;
+  }
+  warning='Catatan: kompatibilitas host, exploit, dan GoldHEN dapat berbeda antar firmware dan revisi rilis. Selector ini bukan jaminan aktivasi berhasil.';
+  result.innerHTML='<b style="color:#fda4af">Jalur yang tercantum: '+path+'</b><p>'+detail+'</p><p>'+warning+'</p><div class="links"><a href="'+aio+'" target="_blank" rel="noopener">Buka PS4 AIO ↗</a><a href="'+kitty+'" target="_blank" rel="noopener">WebKitty ↗</a><a href="'+gold+'" target="_blank" rel="noopener">GoldHEN Releases ↗</a></div>';
+ }
+ select.addEventListener('change',show);
+})();
+</script>
+\n</body></html>
