@@ -142,8 +142,8 @@ class MainActivity : ComponentActivity() {
                                             Text(if (guidedTestActive) "Tekan: ${expectedButtons.getOrNull(guidedTestIndex)}  •  langkah ${guidedTestIndex + 1}/${expectedButtons.size}" else if (guidedTestIndex >= expectedButtons.size) "Tes terpandu selesai" else "Panduan tes tombol belum dimulai", color = Purple, fontSize = 12.sp)
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            NeonCard("ANALOG KIRI") { AxisCard("X", leftX); AxisCard("Y", leftY); Text("Drift: ${fmt(hypot(leftX, leftY))}  •  360°: ${leftSectors.size}/36", color = Color.White, fontSize = 11.sp) }
-                                            NeonCard("ANALOG KANAN") { AxisCard("X", rightX); AxisCard("Y", rightY); Text("Drift: ${fmt(hypot(rightX, rightY))}  •  360°: ${rightSectors.size}/36", color = Color.White, fontSize = 11.sp) }
+                                            NeonCard("ANALOG KIRI") { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Drift: ${fmt(hypot(leftX, leftY))}  •  360°: ${leftSectors.size}/36", color = Color.White, fontSize = 11.sp) }
+                                            NeonCard("ANALOG KANAN") { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Drift: ${fmt(hypot(rightX, rightY))}  •  360°: ${rightSectors.size}/36", color = Color.White, fontSize = 11.sp) }
                                         }
                                     }
                                     Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -588,5 +588,24 @@ private fun ButtonLight(label: String, active: Boolean) {
         Box(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
             Text(label, color = if (active) Color.White else Color(0xFFB9C8E8), fontSize = 10.sp)
         }
+    }
+}
+
+@Composable
+private fun AnalogStickPad(label: String, x: Float, y: Float) {
+    val px = x.coerceIn(-1f, 1f) * 42f
+    val py = y.coerceIn(-1f, 1f) * 42f
+    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text("GERAKKAN ANALOG " + label, color = Color(0xFF5CEBFF), fontSize = 10.sp)
+        androidx.compose.foundation.Canvas(Modifier.size(112.dp)) {
+            val c = center
+            val radius = size.minDimension * 0.43f
+            drawCircle(Color(0xFF26385F), radius, c)
+            drawCircle(Color(0xFF53658B), radius, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+            drawLine(Color(0xFF53658B), androidx.compose.ui.geometry.Offset(c.x-radius,c.y), androidx.compose.ui.geometry.Offset(c.x+radius,c.y), 1.dp.toPx())
+            drawLine(Color(0xFF53658B), androidx.compose.ui.geometry.Offset(c.x,c.y-radius), androidx.compose.ui.geometry.Offset(c.x,c.y+radius), 1.dp.toPx())
+            drawCircle(Color(0xFF21E8FF), 9.dp.toPx(), androidx.compose.ui.geometry.Offset(c.x+px.dp.toPx(),c.y+py.dp.toPx()))
+        }
+        Text("X=" + String.format(Locale.US, "%.2f", x) + "  Y=" + String.format(Locale.US, "%.2f", y), color = Color.White, fontSize = 10.sp)
     }
 }
