@@ -2,7 +2,7 @@ name: PS4 HEN PKG build
 
 on:
   push:
-    branches: [ps4-hen-controller-tester]
+    branches: [ps4-hen-controller-tester, ps4-hen-neon-ui-redesign]
     paths:
       - "PS4-HEN/**"
       - ".github/workflows/ps4-hen-build.yml"
