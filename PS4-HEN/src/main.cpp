@@ -2,7 +2,6 @@
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
 #include <SDL2/SDL.h>
-#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -54,14 +53,14 @@ static void text(int x,int y,const char*s,int scale,Uint8 r,Uint8 g,Uint8 b){
 static void panel(int x,int y,int w,int h,const char*title){
  rect(x,y,w,h,20,32,52);rect(x,y,w,h,36,104,150,false);text(x+18,y+16,title,2,80,220,255);
 }
-static float axis(uint8_t raw){return std::max(-1.0f,std::min(1.0f,(static_cast<float>(raw)-128.0f)/127.0f));}
+static float axis(uint8_t raw){float v=(static_cast<float>(raw)-128.0f)/127.0f; if(v>1.0f)v=1.0f; if(v< -1.0f)v=-1.0f; return v;}
 static void trackSweep(float x,float y,bool sectors[36],float&maxRadius){
- const float mag=std::min(1.0f,static_cast<float>(std::sqrt(x*x+y*y)));maxRadius=std::max(maxRadius,mag);
+ float mag=static_cast<float>(std::sqrt(x*x+y*y)); if(mag>1.0f)mag=1.0f; if(mag>maxRadius)maxRadius=mag;
  if(mag>DZ){float a=std::atan2(y,x);if(a<0)a+=6.28318530718f;
-  int s=static_cast<int>(a*(36.0f/6.28318530718f));s=std::max(0,std::min(35,s));sectors[s]=true;}
+  int s=static_cast<int>(a*(36.0f/6.28318530718f));if(s<0)s=0; if(s>35)s=35;sectors[s]=true;}
 }
 static int sectorCount(const bool sectors[36]){int n=0;for(int i=0;i<36;++i)if(sectors[i])++n;return n;}
-static void stick(int cx,int cy,int radius,uint8_t rawX,uint8_t rawY,const char*title,bool sectors[36],float&maxRadius){
+static void drawStick(int cx,int cy,int radius,uint8_t rawX,uint8_t rawY,const char*title,bool sectors[36],float&maxRadius){
  panel(cx-radius-34,cy-radius-52,2*radius+68,2*radius+110,title);
  color(70,95,120);int lx=cx+radius,ly=cy;
  for(int i=1;i<=96;++i){float a=i*6.28318530718f/96.0f;
@@ -105,8 +104,8 @@ static void draw(){
   buttonBox(940,290,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBox(1070,290,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
   text(160,500,"LIVE INPUT FROM NATIVE PS4 PAD API",2,160,205,225);
  }else if(page==1){
-  stick(345,390,125,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
-  stick(930,390,125,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
+  drawStick(345,390,125,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
+  drawStick(930,390,125,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
   text(420,650,"SWEEP COUNTS REAL INPUT ONLY - PRESS R TO RESET",1,170,210,230);
  }else if(page==2){
   panel(90,230,1100,370,"TRIGGER INPUT");
@@ -162,7 +161,7 @@ int main(int argc,char**argv){
    if(e.type==SDL_QUIT)running=false;
    if(e.type==SDL_KEYDOWN){
     if(e.key.keysym.sym==SDLK_ESCAPE)running=false;
-    if(e.key.keysym.sym==SDLK_r&&page==1){std::fill(leftSectors,leftSectors+36,false);std::fill(rightSectors,rightSectors+36,false);leftMaxRadius=rightMaxRadius=0.0f;}
+    if(e.key.keysym.sym==SDLK_r&&page==1){for(int i=0;i<36;++i){leftSectors[i]=false;rightSectors[i]=false;}leftMaxRadius=rightMaxRadius=0.0f;}
     if(e.key.keysym.sym>=SDLK_1&&e.key.keysym.sym<=SDLK_5)page=e.key.keysym.sym-SDLK_1;
     if(e.key.keysym.sym==SDLK_x&&page==4)startRumble();
    }
