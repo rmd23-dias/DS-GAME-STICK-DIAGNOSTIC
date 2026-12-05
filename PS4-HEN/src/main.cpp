@@ -150,7 +150,10 @@ static void pollPad(){
  if(padHandle>=0){
   std::memset(&padData,0,sizeof(padData));
   lastPadReadResult=scePadRead(padHandle,&padData,1);
-  if(lastPadReadResult==0&&padData.connected){padConnected=true;++padReadOkCount;}
+  // scePadRead() returning 0 means the poll succeeded. Do not reject a
+  // valid poll solely because the optional connected byte is reported as 0
+  // by some controller/firmware combinations.
+  if(lastPadReadResult==0){padConnected=true;++padReadOkCount;}
   else{padConnected=false;++padReadFailCount;stopRumble();scePadClose(padHandle);padHandle=-1;previousButtons=0;}
  }
 }
