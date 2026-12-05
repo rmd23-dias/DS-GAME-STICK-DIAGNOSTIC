@@ -597,6 +597,58 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun DashboardHeroCard(connected: Boolean, deviceName: String, status: String, lastInput: String) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF101F3D)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5A86)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column {
+                    Text("PUSAT DIAGNOSTIK", color = Color(0xFF6CEBFF), fontSize = 10.sp, letterSpacing = 1.7.sp)
+                    Text("STICK HEALTH", color = Color.White, fontSize = 22.sp, letterSpacing = 1.sp)
+                    Text("Pemeriksaan controller PlayStation", color = Muted, fontSize = 10.sp)
+                }
+                Box(Modifier.size(54.dp).background(Color(0xFF163D63), RoundedCornerShape(18.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("DS", color = Color(0xFF62E8FF), fontSize = 23.sp, letterSpacing = 1.sp)
+                }
+            }
+            Divider(color = Color(0xFF294363))
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(9.dp).background(if (connected) Color(0xFF4CF0A0) else Color(0xFFFFC857), RoundedCornerShape(50)))
+                Text(if (connected) "CONTROLLER TERHUBUNG" else "MENUNGGU KONEKSI", color = if (connected) Color(0xFF62F2B1) else Color(0xFFFFD36B), fontSize = 10.sp, letterSpacing = 0.8.sp)
+            }
+            Text(if (connected) deviceName else status, color = Color.White, fontSize = 14.sp, maxLines = 1)
+            Text("Input terakhir  •  $lastInput", color = Muted, fontSize = 10.sp, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun DashboardModeCard(title: String, subtitle: String, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 142.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF121D35)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Text(if (title.contains("3")) "03" else "04", color = accent, fontSize = 14.sp)
+            }
+            Text(title, color = Color.White, fontSize = 12.sp, letterSpacing = 0.4.sp, maxLines = 1)
+            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 2)
+            Text("MULAI PEMERIKSAAN  ›", color = accent, fontSize = 9.sp, letterSpacing = 0.3.sp)
+        }
+    }
+}
+
+@Composable
 private fun DSBrandHeader(connected: Boolean, deviceName: String) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF101D3B)),
