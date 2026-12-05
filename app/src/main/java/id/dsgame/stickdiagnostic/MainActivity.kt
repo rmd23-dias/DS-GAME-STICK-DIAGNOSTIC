@@ -6,6 +6,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.Looper
 import android.hardware.usb.UsbManager
+import android.hardware.input.InputManager
 import android.content.ContentValues
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -44,6 +45,11 @@ private val Purple = Color(0xFFBBA7FF)
 private val Muted = Color(0xFF9AA7C5)
 
 class MainActivity : ComponentActivity() {
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) { refreshConnectedControllers() }
+        override fun onInputDeviceChanged(deviceId: Int) { refreshConnectedControllers() }
+        override fun onInputDeviceRemoved(deviceId: Int) { refreshConnectedControllers() }
+    }
     private var controllerStatus by mutableStateOf("Belum ada stik terdeteksi")
     private var controllerName by mutableStateOf("-")
     private var activeInputDevice: InputDevice? = null
@@ -220,7 +226,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); refreshConnectedControllers(); refreshUsbStatus() }
+    override fun onResume() {
+        super.onResume()
+        val inputManager = getSystemService(INPUT_SERVICE) as InputManager
+        inputManager.registerInputDeviceListener(inputDeviceListener, Handler(Looper.getMainLooper()))
+        refreshConnectedControllers()
+        refreshUsbStatus()
+    }
+
+    override fun onPause() {
+        val inputManager = getSystemService(INPUT_SERVICE) as InputManager
+        inputManager.unregisterInputDeviceListener(inputDeviceListener)
+        super.onPause()
+    }
 
     private fun refreshUsbStatus() {
         val manager = getSystemService(USB_SERVICE) as UsbManager
@@ -245,11 +263,22 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (devices.isNotEmpty()) {
+            val selectedDevice = devices.first()
+            if (activeInputDevice?.id != selectedDevice.id) {
+                activeInputDevice = selectedDevice
+                loadControllerCalibration()
+            }
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
         } else {
+            activeInputDevice = null
             controllerName = "-"
             controllerStatus = "Belum ada stik terdeteksi"
+            pressedButtons.clear()
+            rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f
+            leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
+            l2 = 0f; r2 = 0f
+            lastInput = "Hubungkan stik melalui USB OTG atau Bluetooth"
         }
     }
 
