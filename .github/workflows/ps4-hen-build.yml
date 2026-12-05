@@ -23,8 +23,10 @@ jobs:
           curl -L --fail https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/openorbis.tar.gz
           mkdir -p "$RUNNER_TEMP/openorbis"
           tar -xzf /tmp/openorbis.tar.gz -C "$RUNNER_TEMP/openorbis"
-          echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/openorbis" >> "$GITHUB_ENV"
-          find "$RUNNER_TEMP/openorbis" -maxdepth 3 -type f -name clang -o -name PkgTool.Core
+          TOOLROOT="$(dirname "$(find "$RUNNER_TEMP/openorbis" -name link.x -type f -print -quit)")"
+          test -x "$TOOLROOT/bin/linux/clang"
+          echo "OO_PS4_TOOLCHAIN=$TOOLROOT" >> "$GITHUB_ENV"
+          echo "OpenOrbis toolchain root: $TOOLROOT"
       - name: Generate package icon
         run: |
           python3 - <<'PY'
