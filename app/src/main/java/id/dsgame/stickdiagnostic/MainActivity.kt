@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
                                             Text("Input: $lastInput", color = Color.White, fontSize = 12.sp)
                                             Text("Tombol: ${observedButtons.size}/${expectedButtons.size} terdeteksi", color = Color.White)
                                             Text("Sedang ditekan: ${pressedButtons.joinToString(" • ").ifBlank { "Tidak ada" }}", color = Muted, fontSize = 11.sp)
+                                            GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                             Text("Belum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 11.sp)
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol terpandu dimulai" }) { Text("MULAI TES") }
@@ -156,7 +157,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                     NeonCard("KALIBRASI ANALOG") {
                                         Text(calibrationStatus, color = Color.White, fontSize = 12.sp)
+                                        Text(calibrationSavedStatus, color = Color(0xFF5CEBFF), fontSize = 11.sp)
                                         Button(onClick = { startAutoCalibration() }) { Text("Kalibrasi Sekarang") }
+                                        OutlinedButton(onClick = { saveCalibrationProfile() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN PROFIL KALIBRASI") }
                                         Text("Deadzone: ${(deadzone * 100).toInt()}%", color = Muted)
                                         Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
                                     }
@@ -165,6 +168,7 @@ class MainActivity : ComponentActivity() {
                             } else {
                                 NeonCard("DETAIL PEMERIKSAAN - STIK 1") {
                                     Text(controllerName, color = Color.White)
+                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text(controllerStatus, color = Purple)
                                     Text("USB: $usbStatus", color = Muted, fontSize = 11.sp)
                                     Text(lastInput, color = Color.White, fontSize = 12.sp)
@@ -188,6 +192,8 @@ class MainActivity : ComponentActivity() {
                                     Text("Deadzone aplikasi: ${(deadzone * 100).toInt()}%", color = Muted)
                                     Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
                                     OutlinedButton(onClick = { calibrateCenter() }, modifier = Modifier.fillMaxWidth()) { Text("KALIBRASI MANUAL") }
+                                    Button(onClick = { saveCalibrationProfile() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN PROFIL KALIBRASI") }
+                                    Text(calibrationSavedStatus, color = Color(0xFF5CEBFF), fontSize = 11.sp)
                                     OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.fillMaxWidth()) { Text("RESET KALIBRASI") }
                                 }
                             }
@@ -424,8 +430,8 @@ class MainActivity : ComponentActivity() {
             recordAnalog(leftX, leftY, leftSectors, true)
             recordAnalog(rightX, rightY, rightSectors, false)
             l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
-            if (l2 > 0.2f) markButtonObserved("L2")
-            if (r2 > 0.2f) markButtonObserved("R2")
+            if (l2 > 0.2f) { markButtonObserved("L2"); if (!pressedButtons.contains("L2")) pressedButtons.add("L2") } else pressedButtons.remove("L2")
+            if (r2 > 0.2f) { markButtonObserved("R2"); if (!pressedButtons.contains("R2")) pressedButtons.add("R2") } else pressedButtons.remove("R2")
             lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
         }
         return super.onGenericMotionEvent(event)
@@ -483,6 +489,40 @@ private fun SlotCard(slot: Int, connected: Boolean, device: String, modifier: Mo
             Text(if (connected) "● BT / USB" else "○ SIAPKAN STIK", color = if (connected) Color(0xFF5CEBFF) else Muted, fontSize = 10.sp)
             Text(if (connected) device else "Belum terhubung", color = Color.White, fontSize = 10.sp, maxLines = 1)
             Text(if (connected) "● TERDETEKSI" else "MENUNGGU", color = if (connected) Color(0xFF42F36B) else Color(0xFFFFD45A), fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun GamepadDiagram(pressed: List<String>, modifier: Modifier = Modifier) {
+    val lit = Color(0xFF21E8FF)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("PANEL TOMBOL — menyala saat ditekan", color = lit, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            ButtonLight("L1", pressed.contains("L1")); ButtonLight("L2", pressed.contains("L2")); ButtonLight("SHARE", pressed.contains("SHARE / SELECT")); ButtonLight("OPTIONS", pressed.contains("OPTIONS / START")); ButtonLight("R2", pressed.contains("R2")); ButtonLight("R1", pressed.contains("R1"))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ButtonLight("▲", pressed.contains("DPAD ATAS"))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { ButtonLight("◀", pressed.contains("DPAD KIRI")); ButtonLight("▶", pressed.contains("DPAD KANAN")) }
+                ButtonLight("▼", pressed.contains("DPAD BAWAH"))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { ButtonLight("△", pressed.contains("TRIANGLE / Y")); ButtonLight("○", pressed.contains("CIRCLE / B")) }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { ButtonLight("□", pressed.contains("SQUARE / X")); ButtonLight("✕", pressed.contains("CROSS / A")) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            ButtonLight("L3", pressed.contains("L3")); Spacer(Modifier.width(10.dp)); ButtonLight("PS", pressed.contains("PS / HOME")); Spacer(Modifier.width(10.dp)); ButtonLight("R3", pressed.contains("R3"))
+        }
+    }
+}
+
+@Composable
+private fun ButtonLight(label: String, active: Boolean) {
+    Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFF00A9E8) else Color(0xFF25365E))) {
+        Box(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Text(label, color = if (active) Color.White else Color(0xFFB9C8E8), fontSize = 10.sp)
         }
     }
 }
