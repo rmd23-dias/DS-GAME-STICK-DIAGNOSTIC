@@ -69,7 +69,7 @@ static void drawStick(int cx,int cy,int radius,uint8_t rawX,uint8_t rawY,const c
   int nx=cx+static_cast<int>(std::cos(a)*radius),ny=cy+static_cast<int>(std::sin(a)*radius);
   SDL_RenderDrawLine(renderer,lx,ly,nx,ny);lx=nx;ly=ny;}
  color(52,72,92);SDL_RenderDrawLine(renderer,cx-radius,cy,cx+radius,cy);SDL_RenderDrawLine(renderer,cx,cy-radius,cx,cy+radius);
- const float x=axis(rawX),y=axis(rawY),mag=static_cast<float>(std::sqrt(x*x+y*y));trackSweep(x,y,sectors,maxRadius);
+ const float x=padConnected?axis(rawX):0.0f,y=padConnected?axis(rawY):0.0f,mag=static_cast<float>(std::sqrt(x*x+y*y));if(padConnected)trackSweep(x,y,sectors,maxRadius);
  color(30,130,160);SDL_Rect dz{cx-static_cast<int>(radius*DZ),cy-static_cast<int>(radius*DZ),static_cast<int>(2*radius*DZ),static_cast<int>(2*radius*DZ)};SDL_RenderDrawRect(renderer,&dz);
  const float shown=mag<=DZ?0.0f:(mag-DZ)/(1.0f-DZ);
  SDL_Rect dot{static_cast<int>(cx+x*radius*shown)-8,static_cast<int>(cy+y*radius*shown)-8,16,16};
@@ -83,7 +83,8 @@ static void buttonBox(int x,int y,const char*label,uint32_t mask){
  const bool on=pressed(mask);
  rect(x,y,112,58,on?0:5,on?105:28,on?210:58);
  rect(x,y,112,58,on?0:65,on?225:135,on?255:165,false);
- text(x+14,y+22,label,2,245,250,255);
+ text(x+14,y+13,label,2,245,250,255);
+ text(x+14,y+42,on?"PRESSED":"RELEASED",1,on?120:145,on?245:165,on?255:190);
 }
 static void triggerBox(int x,int y,const char*label,uint8_t raw){
  const bool on=padConnected&&raw>0;
@@ -92,12 +93,14 @@ static void triggerBox(int x,int y,const char*label,uint8_t raw){
  text(x+14,y+10,label,2,245,250,255);
  rect(x+12,y+39,88,7,30,50,75);
  if(padConnected)rect(x+12,y+39,static_cast<int>(88.0f*raw/255.0f),7,20,220,255);
+ char value[16];std::snprintf(value,sizeof(value),"%u%%",static_cast<unsigned>(raw)*100u/255u);text(x+76,y+9,value,1,130,225,255);
 }
 static void buttonBoxCompact(int x,int y,const char*label,uint32_t mask){
  const bool on=pressed(mask);
  rect(x,y,112,46,on?0:5,on?105:28,on?210:58);
  rect(x,y,112,46,on?0:65,on?225:135,on?255:165,false);
  text(x+14,y+18,label,2,245,250,255);
+ text(x+76,y+19,on?"ON":"OFF",1,on?120:145,on?245:165,on?255:190);
 }
 static void triggerBoxCompact(int x,int y,const char*label,uint8_t raw){
  const bool on=padConnected&&raw>0;
@@ -106,6 +109,7 @@ static void triggerBoxCompact(int x,int y,const char*label,uint8_t raw){
  text(x+14,y+5,label,2,245,250,255);
  rect(x+12,y+32,88,6,30,50,75);
  if(padConnected)rect(x+12,y+32,static_cast<int>(88.0f*raw/255.0f),6,20,220,255);
+ char value[16];std::snprintf(value,sizeof(value),"%u%%",static_cast<unsigned>(raw)*100u/255u);text(x+76,y+6,value,1,130,225,255);
 }
 static void unavailableBoxCompact(int x,int y,const char*label){
  rect(x,y,112,46,28,34,48);
