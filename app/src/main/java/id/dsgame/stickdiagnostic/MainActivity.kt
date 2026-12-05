@@ -1,6 +1,8 @@
 package id.dsgame.stickdiagnostic
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.content.ContentValues
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -61,6 +63,10 @@ class MainActivity : ComponentActivity() {
     private val pressedButtons = mutableStateListOf<String>()
     private val observedButtons = mutableStateListOf<String>()
     private val expectedButtons = listOf("CROSS / A", "CIRCLE / B", "SQUARE / X", "TRIANGLE / Y", "L1", "R1", "L2", "R2", "SHARE / SELECT", "OPTIONS / START", "L3", "R3", "DPAD ATAS", "DPAD BAWAH", "DPAD KIRI", "DPAD KANAN", "PS / HOME")
+    private var guidedTestActive by mutableStateOf(false)
+    private var guidedTestIndex by mutableIntStateOf(0)
+    private var calibrationStatus by mutableStateOf("Belum dikalibrasi otomatis")
+    private val calibrationHandler = Handler(Looper.getMainLooper())
     private var reportHistory by mutableStateOf("")
     private var controllerCode by mutableStateOf("")
     private var repairNotes by mutableStateOf("")
@@ -82,6 +88,11 @@ class MainActivity : ComponentActivity() {
                         Text("TES TOMBOL", color = Color.White, fontSize = 16.sp)
                         InfoCard("TOMBOL YANG SEDANG DITEKAN", if (pressedButtons.isEmpty()) "Belum ada tombol ditekan" else pressedButtons.joinToString("  •  "))
                         InfoCard("PROGRES TES TOMBOL", "${observedButtons.size}/${expectedButtons.size} tombol terdeteksi (${observedButtons.size * 100 / expectedButtons.size}%)\\nBelum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ").ifBlank { "Semua tombol utama sudah diuji" }}")
+                        InfoCard("PANDUAN TES TOMBOL", if (guidedTestActive) "Tekan tombol: ${expectedButtons.getOrNull(guidedTestIndex) ?: "Selesai"}\nLangkah ${guidedTestIndex + 1} dari ${expectedButtons.size}." else if (guidedTestIndex >= expectedButtons.size) "Tes terpandu selesai." else "Mulai tes terpandu untuk memeriksa tombol satu per satu.")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol terpandu dimulai" }, modifier = Modifier.weight(1f)) { Text("MULAI TES TOMBOL") }
+                            OutlinedButton(onClick = { guidedTestActive = false; guidedTestIndex = 0 }, modifier = Modifier.weight(1f)) { Text("HENTIKAN") }
+                        }
                         Text("TES ANALOG", color = Color.White, fontSize = 16.sp)
                         AxisCard("ANALOG KIRI X", leftX)
                         AxisCard("ANALOG KIRI Y", leftY)
@@ -95,14 +106,16 @@ class MainActivity : ComponentActivity() {
                         Text("Deadzone aplikasi: ${String.format(Locale.US, "%.0f", deadzone * 100)}%", color = Muted, fontSize = 12.sp)
                         Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { calibrateCenter() }, modifier = Modifier.weight(1f)) { Text("KALIBRASI TENGAH") }
+                            OutlinedButton(onClick = { calibrateCenter() }, modifier = Modifier.weight(1f)) { Text("KALIBRASI MANUAL") }
+                            OutlinedButton(onClick = { startAutoCalibration() }, modifier = Modifier.weight(1f)) { Text("KALIBRASI OTOMATIS") }
                             OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.weight(1f)) { Text("RESET ANALOG") }
                         }
-                        Text("Gerakkan analog mengelilingi tepi sampai 360° untuk mengisi sektor. Lepaskan stik sebelum kalibrasi titik tengah. Kalibrasi dan deadzone hanya memengaruhi tampilan/hasil tes aplikasi, bukan input game lain.", color = Muted, fontSize = 11.sp)
+                        InfoCard("STATUS KALIBRASI", calibrationStatus)
+                        Text("Gerakkan analog mengelilingi tepi sampai 360° untuk mengisi sektor. Untuk kalibrasi otomatis, letakkan stik di permukaan rata dan jangan sentuh selama proses. Kalibrasi hanya memengaruhi tampilan/hasil tes aplikasi, bukan input game lain.", color = Muted, fontSize = 11.sp)
                         Text("TES TRIGGER", color = Color.White, fontSize = 16.sp)
                         AxisCard("L2 / LT", l2, true)
                         AxisCard("R2 / RT", r2, true)
-                        OutlinedButton(onClick = { rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f; leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; resetAnalogAnalysis(); pressedButtons.clear(); observedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
+                        OutlinedButton(onClick = { rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f; leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; resetAnalogAnalysis(); pressedButtons.clear(); observedButtons.clear(); guidedTestActive = false; guidedTestIndex = 0; lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
                         Text("DATA SERVIS", color = Color.White, fontSize = 16.sp)
                         OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik (contoh: DS4-001)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan pemeriksaan / perbaikan") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
@@ -225,6 +238,38 @@ class MainActivity : ComponentActivity() {
         return notes.joinToString("\\n")
     }
 
+    private fun markButtonObserved(label: String) {
+        if (!expectedButtons.contains(label)) return
+        if (!observedButtons.contains(label)) observedButtons.add(label)
+        if (guidedTestActive && expectedButtons.getOrNull(guidedTestIndex) == label) {
+            guidedTestIndex += 1
+            if (guidedTestIndex >= expectedButtons.size) { guidedTestActive = false; lastInput = "Tes tombol terpandu selesai" }
+            else lastInput = "Berhasil: $label. Berikutnya tekan ${expectedButtons[guidedTestIndex]}"
+        }
+    }
+
+    private fun startAutoCalibration() {
+        if (controllerStatus == "Belum ada stik terdeteksi") { calibrationStatus = "Hubungkan stik terlebih dahulu."; return }
+        calibrationStatus = "Mengambil 30 sampel titik tengah. Jangan sentuh stik..."
+        var count = 0
+        var sumLX = 0f; var sumLY = 0f; var sumRX = 0f; var sumRY = 0f
+        val sampler = object : Runnable {
+            override fun run() {
+                sumLX += rawLeftX; sumLY += rawLeftY; sumRX += rawRightX; sumRY += rawRightY
+                count += 1
+                if (count < 30) calibrationHandler.postDelayed(this, 60)
+                else {
+                    centerLeftX = sumLX / count; centerLeftY = sumLY / count
+                    centerRightX = sumRX / count; centerRightY = sumRY / count
+                    leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
+                    calibrationStatus = "Selesai. Offset tengah tersimpan dari 30 sampel."
+                    Toast.makeText(this@MainActivity, "Kalibrasi otomatis selesai", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        calibrationHandler.removeCallbacksAndMessages(null)
+        calibrationHandler.post(sampler)
+    }
     private fun calibrateCenter() {
         centerLeftX = rawLeftX; centerLeftY = rawLeftY
         centerRightX = rawRightX; centerRightY = rawRightY
@@ -247,7 +292,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
-            val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); if (expectedButtons.contains(label) && !observedButtons.contains(label)) observedButtons.add(label)
+            val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
             lastInput = "Tombol ditekan: " + label; return true
         }
         return super.onKeyDown(keyCode, event)
@@ -284,6 +329,8 @@ class MainActivity : ComponentActivity() {
             recordAnalog(leftX, leftY, leftSectors, true)
             recordAnalog(rightX, rightY, rightSectors, false)
             l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
+            if (l2 > 0.2f) markButtonObserved("L2")
+            if (r2 > 0.2f) markButtonObserved("R2")
             lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
         }
         return super.onGenericMotionEvent(event)
