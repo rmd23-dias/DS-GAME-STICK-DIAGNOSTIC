@@ -2,6 +2,8 @@ package id.dsgame.stickdiagnostic
 
 import android.os.Bundle
 import android.os.Handler
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.os.Looper
 import android.hardware.usb.UsbManager
 import android.content.ContentValues
@@ -41,6 +43,10 @@ private val Muted = Color(0xFF9AA7C5)
 class MainActivity : ComponentActivity() {
     private var controllerStatus by mutableStateOf("Belum ada stik terdeteksi")
     private var controllerName by mutableStateOf("-")
+    private var activeInputDevice: InputDevice? = null
+    private var touchpadStatus by mutableStateOf("Belum ada input touchpad terdeteksi")
+    private var touchpadPosition by mutableStateOf("X: - | Y: -")
+    private var vibrationStatus by mutableStateOf("Belum diuji")
     private var usbStatus by mutableStateOf("Belum diperiksa")
     private var lastInput by mutableStateOf("Hubungkan stik melalui USB OTG atau Bluetooth")
     private var leftX by mutableFloatStateOf(0f)
@@ -197,9 +203,14 @@ class MainActivity : ComponentActivity() {
                                     OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.fillMaxWidth()) { Text("RESET KALIBRASI") }
                                 }
                             }
-                            NeonCard("TES TRIGGER & DIAGNOSIS") {
+                            NeonCard("TES TRIGGER, TOUCHPAD & GETARAN") {
                                 AxisCard("L2 / LT", l2, true)
                                 AxisCard("R2 / RT", r2, true)
+                                Text("Touchpad: $touchpadStatus", color = Color.White, fontSize = 12.sp)
+                                Text(touchpadPosition, color = Muted, fontSize = 11.sp)
+                                Text("Motor getar: $vibrationStatus", color = Color.White, fontSize = 12.sp)
+                                Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN STIK") }
+                                Text("Jika fitur tidak didukung oleh stik atau Android, aplikasi akan menampilkan statusnya.", color = Muted, fontSize = 10.sp)
                                 Text(diagnosisSummary(), color = Color.White, fontSize = 12.sp)
                             }
                             NeonCard("DATA SERVIS") {
@@ -372,10 +383,41 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, "Titik tengah disimpan untuk pemeriksaan aplikasi", Toast.LENGTH_SHORT).show()
     }
 
+    private fun calibrationPrefs() = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
+    private fun controllerProfileKey(): String = "profile_" + (activeInputDevice?.descriptor ?: controllerName).hashCode().toString()
+
+    private fun loadControllerCalibration() {
+        val prefs = calibrationPrefs()
+        val key = controllerProfileKey()
+        centerLeftX = prefs.getFloat("${key}_lx", 0f); centerLeftY = prefs.getFloat("${key}_ly", 0f)
+        centerRightX = prefs.getFloat("${key}_rx", 0f); centerRightY = prefs.getFloat("${key}_ry", 0f)
+        deadzone = prefs.getFloat("${key}_dz", 0.12f)
+        calibrationSavedStatus = if (prefs.getBoolean("${key}_saved", false)) "Profil stik ini tersimpan di aplikasi" else "Belum ada profil untuk stik ini"
+    }
+
     private fun saveCalibrationProfile() {
-        getSharedPreferences("ds_game_calibration", MODE_PRIVATE).edit().putFloat("centerLeftX", centerLeftX).putFloat("centerLeftY", centerLeftY).putFloat("centerRightX", centerRightX).putFloat("centerRightY", centerRightY).putFloat("deadzone", deadzone).putBoolean("saved", true).apply()
-        calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
-        Toast.makeText(this, "Profil kalibrasi tersimpan di aplikasi", Toast.LENGTH_LONG).show()
+        val key = controllerProfileKey()
+        calibrationPrefs().edit().putFloat("${key}_lx", centerLeftX).putFloat("${key}_ly", centerLeftY)
+            .putFloat("${key}_rx", centerRightX).putFloat("${key}_ry", centerRightY)
+            .putFloat("${key}_dz", deadzone).putBoolean("${key}_saved", true).apply()
+        calibrationSavedStatus = "Profil stik ini tersimpan di aplikasi"
+        Toast.makeText(this, "Profil kalibrasi stik tersimpan di aplikasi", Toast.LENGTH_LONG).show()
+    }
+
+    private fun testControllerVibration() {
+        val device = activeInputDevice
+        if (device == null) { vibrationStatus = "Hubungkan stik terlebih dahulu"; return }
+        try {
+            val vibrator: Vibrator = device.vibrator
+            if (!vibrator.hasVibrator()) {
+                vibrationStatus = "Stik tidak mengekspos motor getar ke Android"
+                return
+            }
+            vibrator.vibrate(VibrationEffect.createOneShot(350, VibrationEffect.DEFAULT_AMPLITUDE))
+            vibrationStatus = "Perintah getar dikirim ke stik"
+        } catch (error: Exception) {
+            vibrationStatus = "Tidak didukung: ${error.message ?: "akses getar gagal"}"
+        }
     }
 
     private fun resetAnalogAnalysis() {
@@ -393,6 +435,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
+            if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
             lastInput = "Tombol ditekan: " + label; return true
         }
@@ -419,8 +462,15 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
+            touchpadPosition = "X: ${event.x.toInt()} | Y: ${event.y.toInt()}"
+            lastInput = "Aktivitas touchpad/pointer"
+            return true
+        }
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
+            if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
             rawRightX = axis(event, MotionEvent.AXIS_Z, MotionEvent.AXIS_RX); rawRightY = axis(event, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
             leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
@@ -435,6 +485,20 @@ class MainActivity : ComponentActivity() {
             lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
         }
         return super.onGenericMotionEvent(event)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.source and InputDevice.SOURCE_TOUCHPAD == InputDevice.SOURCE_TOUCHPAD) {
+            touchpadStatus = when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> "Sentuhan dimulai"
+                MotionEvent.ACTION_MOVE -> "Sentuhan bergerak"
+                MotionEvent.ACTION_UP -> "Sentuhan dilepas"
+                else -> "Input touchpad terdeteksi"
+            }
+            touchpadPosition = "X: ${event.x.toInt()} | Y: ${event.y.toInt()}"
+            return true
+        }
+        return super.onTouchEvent(event)
     }
 
     private fun axis(event: MotionEvent, primary: Int, fallback: Int? = null): Float {
