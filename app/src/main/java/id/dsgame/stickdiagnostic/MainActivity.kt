@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
         centerRightY = calibrationPrefs.getFloat("centerRightY", 0f)
         deadzone = calibrationPrefs.getFloat("deadzone", 0.12f)
         if (calibrationPrefs.getBoolean("saved", false)) calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
+        // Muat profil perangkat setelah preferensi lama dibaca agar tidak tertimpa saat aplikasi dibuka.
         setContent {
             var page by remember { mutableStateOf("DASHBOARD") }
             val pageScrollState = rememberScrollState()
@@ -135,11 +136,11 @@ class MainActivity : ComponentActivity() {
                                     lastInput = lastInput
                                 )
                                 Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     DashboardModeCard("PLAYSTATION 3", "DualShock 3 & stik KW", Color(0xFF35D9FF), Modifier.weight(1f)) { page = "TES PS3" }
                                     DashboardModeCard("PLAYSTATION 4", "DualShock 4 & stik KW", Color(0xFFB69BFF), Modifier.weight(1f)) { page = "TES PS4" }
-                                    DashboardModeCard("PLAYSTATION 5", "DualSense & stik kompatibel", Color(0xFFFF668E), Modifier.weight(1f)) { page = "TES PS5" }
                                 }
+                                DashboardModeCard("PLAYSTATION 5", "DualSense & stik kompatibel • Bluetooth / USB", Color(0xFFFF668E), Modifier.fillMaxWidth()) { page = "TES PS5" }
                                 NeonCard("RINGKASAN DIAGNOSTIK") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Column {
@@ -286,9 +287,16 @@ class MainActivity : ComponentActivity() {
             controllerName = "-"
             controllerStatus = "Belum ada stik terdeteksi"
             pressedButtons.clear()
+            observedButtons.clear()
+            rawButtonEvents.clear()
+            leftSectors.clear(); rightSectors.clear()
+            leftMaxRadius = 0f; rightMaxRadius = 0f
             rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f
             leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
-            l2 = 0f; r2 = 0f
+            l2 = 0f; r2 = 0f; l2Peak = 0f; r2Peak = 0f
+            guidedTestActive = false; guidedTestIndex = 0
+            touchpadStatus = "Belum ada input touchpad terdeteksi"
+            touchpadPosition = "X: - | Y: -"
             lastInput = "Hubungkan stik melalui USB OTG atau Bluetooth"
         }
     }
@@ -466,10 +474,19 @@ class MainActivity : ComponentActivity() {
     private fun loadControllerCalibration() {
         val prefs = calibrationPrefs()
         val key = controllerProfileKey()
-        centerLeftX = prefs.getFloat("${key}_lx", 0f); centerLeftY = prefs.getFloat("${key}_ly", 0f)
-        centerRightX = prefs.getFloat("${key}_rx", 0f); centerRightY = prefs.getFloat("${key}_ry", 0f)
-        deadzone = prefs.getFloat("${key}_dz", 0.12f)
-        calibrationSavedStatus = if (prefs.getBoolean("${key}_saved", false)) "Profil stik ini tersimpan di aplikasi" else "Belum ada profil untuk stik ini"
+        val hasDeviceProfile = prefs.getBoolean("${key}_saved", false)
+        if (hasDeviceProfile) {
+            centerLeftX = prefs.getFloat("${key}_lx", 0f); centerLeftY = prefs.getFloat("${key}_ly", 0f)
+            centerRightX = prefs.getFloat("${key}_rx", 0f); centerRightY = prefs.getFloat("${key}_ry", 0f)
+            deadzone = prefs.getFloat("${key}_dz", 0.12f)
+            calibrationSavedStatus = "Profil kalibrasi stik ini tersimpan"
+        } else {
+            // Kompatibilitas dengan profil global dari versi aplikasi sebelumnya.
+            centerLeftX = prefs.getFloat("centerLeftX", 0f); centerLeftY = prefs.getFloat("centerLeftY", 0f)
+            centerRightX = prefs.getFloat("centerRightX", 0f); centerRightY = prefs.getFloat("centerRightY", 0f)
+            deadzone = prefs.getFloat("deadzone", 0.12f)
+            calibrationSavedStatus = if (prefs.getBoolean("saved", false)) "Profil lama dipakai (belum khusus untuk stik ini)" else "Belum ada profil untuk stik ini"
+        }
     }
 
     private fun saveCalibrationProfile() {
