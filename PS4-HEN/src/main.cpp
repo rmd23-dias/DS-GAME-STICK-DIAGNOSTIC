@@ -13,7 +13,7 @@ static SDL_Renderer* renderer=nullptr;
 static int padHandle=-1;
 static int userId=-1;
 static int lastPadOpenResult=-999,lastPadReadResult=-999;
-static unsigned int padReadOkCount=0,padReadFailCount=0;
+static unsigned int padReadOkCount=0,padReadFailCount=0,consecutiveReadFails=0;
 static OrbisPadData padData{};
 static bool padConnected=false,running=true,rumbleActive=false;
 static Uint32 rumbleUntil=0,lastOpenAttempt=0;
@@ -145,16 +145,32 @@ static void pollPad(){
  if(padHandle<0){
   const Uint32 now=SDL_GetTicks();if(userId>=0&&now-lastOpenAttempt>1000){
    lastOpenAttempt=now;padHandle=scePadOpen(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0,nullptr);lastPadOpenResult=padHandle;
+   consecutiveReadFails=0;
   }
  }
  if(padHandle>=0){
-  std::memset(&padData,0,sizeof(padData));
-  lastPadReadResult=scePadRead(padHandle,&padData,1);
-  // scePadRead() returning 0 means the poll succeeded. Do not reject a
-  // valid poll solely because the optional connected byte is reported as 0
-  // by some controller/firmware combinations.
-  if(lastPadReadResult==0){padConnected=true;++padReadOkCount;}
-  else{padConnected=false;++padReadFailCount;stopRumble();scePadClose(padHandle);padHandle=-1;previousButtons=0;}
+  OrbisPadData nextData{};
+  // Use ReadState as the primary live-input path. It is commonly used by
+  // PS4 homebrew for controller state and avoids the intermittent Read result
+  // observed on this console. Keep the handle through brief transient failures.
+  lastPadReadResult=scePadReadState(padHandle,&nextData);
+  if(lastPadReadResult==0){
+   padData=nextData;
+   padConnected=true;
+   consecutiveReadFails=0;
+   ++padReadOkCount;
+  }else{
+   ++padReadFailCount;
+   ++consecutiveReadFails;
+   if(consecutiveReadFails>=8){
+    padConnected=false;
+    stopRumble();
+    scePadClose(padHandle);
+    padHandle=-1;
+    previousButtons=0;
+    consecutiveReadFails=0;
+   }
+  }
  }
 }
 int main(int argc,char**argv){
