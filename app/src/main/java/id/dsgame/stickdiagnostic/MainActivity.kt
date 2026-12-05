@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                         InfoCard("INPUT TERAKHIR", lastInput)
                         Text("TES TOMBOL", color = Color.White, fontSize = 16.sp)
                         InfoCard("TOMBOL YANG SEDANG DITEKAN", if (pressedButtons.isEmpty()) "Belum ada tombol ditekan" else pressedButtons.joinToString("  •  "))
-                        InfoCard("PROGRES TES TOMBOL", "${observedButtons.size}/${expectedButtons.size} tombol terdeteksi (${observedButtons.size * 100 / expectedButtons.size}%)\\nBelum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ").ifBlank { "Semua tombol utama sudah diuji" }}")
+                        InfoCard("PROGRES TES TOMBOL", "${observedButtons.size}/${expectedButtons.size} tombol terdeteksi (${observedButtons.size * 100 / expectedButtons.size}%)\nBelum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ").ifBlank { "Semua tombol utama sudah diuji" }}")
                         InfoCard("PANDUAN TES TOMBOL", if (guidedTestActive) "Tekan tombol: ${expectedButtons.getOrNull(guidedTestIndex) ?: "Selesai"}\nLangkah ${guidedTestIndex + 1} dari ${expectedButtons.size}." else if (guidedTestIndex >= expectedButtons.size) "Tes terpandu selesai." else "Mulai tes terpandu untuk memeriksa tombol satu per satu.")
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol terpandu dimulai" }, modifier = Modifier.weight(1f)) { Text("MULAI TES TOMBOL") }
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshUsbStatus() {
         val manager = getSystemService(USB_SERVICE) as UsbManager
         val devices = manager.deviceList.values.toList()
-        usbStatus = if (devices.isEmpty()) "Tidak ada perangkat USB host yang terdeteksi. Jika stik tetap terbaca saat Bluetooth aktif, gunakan mode Bluetooth." else devices.joinToString("\\n") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+        usbStatus = if (devices.isEmpty()) "Tidak ada perangkat USB host yang terdeteksi. Jika stik tetap terbaca saat Bluetooth aktif, gunakan mode Bluetooth." else devices.joinToString("\n") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
     }
 
     private fun refreshConnectedControllers() {
@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
         if (rightSectors.size >= 18 && rightMaxRadius < 0.75f) notes.add("Jangkauan analog kanan tampak terbatas. Periksa mekanisme, potensiometer, dan jalur PCB.")
         if (notes.isEmpty()) notes.add("Belum terlihat indikasi kuat dari data yang terkumpul. Selesaikan sapuan 360° dan uji semua tombol untuk hasil lebih baik.")
         notes.add("Saran ini indikasi awal, bukan vonis kerusakan komponen.")
-        return notes.joinToString("\\n")
+        return notes.joinToString("\n")
     }
 
     private fun markButtonObserved(label: String) {
