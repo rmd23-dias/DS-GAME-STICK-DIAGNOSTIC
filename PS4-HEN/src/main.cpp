@@ -12,6 +12,8 @@ static SDL_Window* window=nullptr;
 static SDL_Renderer* renderer=nullptr;
 static int padHandle=-1;
 static int userId=-1;
+static int lastPadOpenResult=-999,lastPadReadResult=-999;
+static unsigned int padReadOkCount=0,padReadFailCount=0;
 static OrbisPadData padData{};
 static bool padConnected=false,running=true,rumbleActive=false;
 static Uint32 rumbleUntil=0,lastOpenAttempt=0;
@@ -91,6 +93,7 @@ static void draw(){
  color(7,13,25);SDL_RenderClear(renderer);text(42,28,"DS GAME",4,55,205,255);
  text(42,76,"PS4 HEN CONTROLLER TESTER",2,225,240,255);
  text(900,38,padConnected?"CONTROLLER CONNECTED":"WAITING FOR CONTROLLER",2,padConnected?80:255,padConnected?230:180,130);
+ char diag[96];std::snprintf(diag,sizeof(diag),"USER %d  OPEN %d  READ %d",userId,lastPadOpenResult,lastPadReadResult);text(760,82,diag,1,150,185,210);
  const char*tabs[]={"BUTTON TEST","ANALOG TEST","L2 R2 TEST","TOUCHPAD","VIBRATION"};
  for(int i=0;i<5;++i){int x=42+i*238;rect(x,125,220,48,page==i?25:18,page==i?110:42,page==i?145:62);text(x+16,143,tabs[i],1,245,250,255);}
  if(page==0){
@@ -103,6 +106,7 @@ static void draw(){
   buttonBox(680,380,"LEFT",ORBIS_PAD_BUTTON_LEFT);buttonBox(810,380,"RIGHT",ORBIS_PAD_BUTTON_RIGHT);
   buttonBox(940,290,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBox(1070,290,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
   text(160,500,"LIVE INPUT FROM NATIVE PS4 PAD API",2,160,205,225);
+  char stats[96];std::snprintf(stats,sizeof(stats),"READ OK %u  READ FAIL %u",padReadOkCount,padReadFailCount);text(160,540,stats,1,160,205,225);
  }else if(page==1){
   drawStick(345,390,125,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
   drawStick(930,390,125,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
@@ -140,13 +144,14 @@ static void stopRumble(){
 static void pollPad(){
  if(padHandle<0){
   const Uint32 now=SDL_GetTicks();if(userId>=0&&now-lastOpenAttempt>1000){
-   lastOpenAttempt=now;padHandle=scePadOpen(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0,nullptr);
+   lastOpenAttempt=now;padHandle=scePadOpen(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0,nullptr);lastPadOpenResult=padHandle;
   }
  }
  if(padHandle>=0){
   std::memset(&padData,0,sizeof(padData));
-  if(scePadRead(padHandle,&padData,1)==0&&padData.connected){padConnected=true;}
-  else{padConnected=false;stopRumble();scePadClose(padHandle);padHandle=-1;previousButtons=0;}
+  lastPadReadResult=scePadRead(padHandle,&padData,1);
+  if(lastPadReadResult>0&&padData.connected){padConnected=true;++padReadOkCount;}
+  else{padConnected=false;++padReadFailCount;stopRumble();scePadClose(padHandle);padHandle=-1;previousButtons=0;}
  }
 }
 int main(int argc,char**argv){
