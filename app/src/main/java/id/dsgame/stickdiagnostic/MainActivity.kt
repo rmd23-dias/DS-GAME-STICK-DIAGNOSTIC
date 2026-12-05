@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private val rightSectors = mutableStateListOf<Int>()
     private val pressedButtons = mutableStateListOf<String>()
     private val observedButtons = mutableStateListOf<String>()
+    private val rawButtonEvents = mutableStateListOf<String>()
     private val expectedButtons = listOf("CROSS / A", "CIRCLE / B", "SQUARE / X", "TRIANGLE / Y", "L1", "R1", "L2", "R2", "SHARE / SELECT", "OPTIONS / START", "L3", "R3", "DPAD ATAS", "DPAD BAWAH", "DPAD KIRI", "DPAD KANAN", "PS / HOME")
     private var guidedTestActive by mutableStateOf(false)
     private var guidedTestIndex by mutableIntStateOf(0)
@@ -125,14 +126,15 @@ class MainActivity : ComponentActivity() {
                                     Text(controllerName, color = Color.White); Text(controllerStatus, color = Muted, fontSize = 11.sp); Text("Input: $lastInput", color = Color.White, fontSize = 11.sp)
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text("Teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
+                                    Text("Input tombol mentah: ${if (rawButtonEvents.isEmpty()) "Belum ada" else rawButtonEvents.takeLast(6).joinToString(", ")}", color = Muted, fontSize = 10.sp)
                                     Text("Belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 10.sp)
                                     Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
                                     OutlinedButton(onClick = { guidedTestActive = false }, modifier = Modifier.fillMaxWidth()) { Text("HENTIKAN TES") }
                                     Text(if (guidedTestActive) "LANGKAH ${guidedTestIndex + 1}/${expectedButtons.size} • TEKAN: ${expectedButtons.getOrNull(guidedTestIndex) ?: "SELESAI"}" else if (guidedTestIndex >= expectedButtons.size) "TES TOMBOL SELESAI" else "Tekan MULAI TES untuk memulai", color = Purple, fontSize = 12.sp)
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NeonCard("ANALOG KIRI", Modifier.weight(1f)) { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
-                                    NeonCard("ANALOG KANAN", Modifier.weight(1f)) { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                    NeonCard("ANALOG KIRI", Modifier.weight(1f)) { AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY)); Text(driftStatus(rawLeftX, rawLeftY, centerLeftX, centerLeftY), color = if (hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY) >= 0.03f) Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 9.sp); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                    NeonCard("ANALOG KANAN", Modifier.weight(1f)) { AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY)); Text(driftStatus(rawRightX, rawRightY, centerRightX, centerRightY), color = if (hypot(rawRightX-centerRightX, rawRightY-centerRightY) >= 0.03f) Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 9.sp); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
                                 }
                                 NeonCard("TRIGGER, TOUCHPAD & GETARAN") { AxisCard("L2", l2, true); AxisCard("R2", r2, true); Text("Touchpad: $touchpadStatus • $touchpadPosition", color = Muted, fontSize = 10.sp); Text("Getaran: $vibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN") }; Text(diagnosisSummary(), color = Color.White, fontSize = 11.sp) }
                                 NeonCard("KALIBRASI & LAPORAN") {
@@ -184,7 +186,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus kalibrasi: $calibrationStatus\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus kalibrasi: $calibrationStatus\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
@@ -260,13 +262,18 @@ class MainActivity : ComponentActivity() {
         val leftOffset = hypot(rawLeftX - centerLeftX, rawLeftY - centerLeftY)
         val rightOffset = hypot(rawRightX - centerRightX, rawRightY - centerRightY)
         val notes = mutableListOf<String>()
-        if (leftOffset > 0.12f) notes.add("Analog kiri menunjukkan offset " + fmt(leftOffset) + ". Periksa titik tengah, kebersihan potensiometer, dan keausan.")
-        if (rightOffset > 0.12f) notes.add("Analog kanan menunjukkan offset " + fmt(rightOffset) + ". Periksa titik tengah, kebersihan potensiometer, dan keausan.")
+        if (leftOffset >= 0.03f) notes.add("Analog kiri menunjukkan pergeseran mentah " + fmt(leftOffset) + " (ambang pemeriksaan 0,03). Pastikan stik dilepas dan ulangi pengukuran untuk membedakan drift dari noise.")
+        if (rightOffset >= 0.03f) notes.add("Analog kanan menunjukkan pergeseran mentah " + fmt(rightOffset) + " (ambang pemeriksaan 0,03). Pastikan stik dilepas dan ulangi pengukuran untuk membedakan drift dari noise.")
         if (leftSectors.size >= 18 && leftMaxRadius < 0.75f) notes.add("Jangkauan analog kiri tampak terbatas. Periksa mekanisme, potensiometer, dan jalur PCB.")
         if (rightSectors.size >= 18 && rightMaxRadius < 0.75f) notes.add("Jangkauan analog kanan tampak terbatas. Periksa mekanisme, potensiometer, dan jalur PCB.")
         if (notes.isEmpty()) notes.add("Belum terlihat indikasi kuat dari data yang terkumpul. Selesaikan sapuan 360° dan uji semua tombol untuk hasil lebih baik.")
         notes.add("Saran ini indikasi awal, bukan vonis kerusakan komponen.")
         return notes.joinToString("\n")
+    }
+
+    private fun driftStatus(x: Float, y: Float, centerX: Float, centerY: Float): String {
+        val offset = hypot(x - centerX, y - centerY)
+        return "Drift mentah: ${fmt(offset)} • " + if (offset >= 0.03f) "pergeseran terdeteksi" else "stabil pada ambang 0,03"
     }
 
     private fun markButtonObserved(label: String) {
@@ -364,7 +371,8 @@ class MainActivity : ComponentActivity() {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
-            lastInput = "Tombol ditekan: " + label; return true
+            if (!expectedButtons.contains(label) && !rawButtonEvents.contains("$label (kode $keyCode)")) { rawButtonEvents.add("$label (kode $keyCode)"); while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0) }
+            lastInput = "Tombol ditekan: $label • keyCode $keyCode"; return true
         }
         return super.onKeyDown(keyCode, event)
     }
