@@ -93,7 +93,7 @@ static void draw(){
  color(7,13,25);SDL_RenderClear(renderer);text(42,28,"DS GAME",4,55,205,255);
  text(42,76,"PS4 HEN CONTROLLER TESTER",2,225,240,255);
  text(900,38,padConnected?"CONTROLLER CONNECTED":"WAITING FOR CONTROLLER",2,padConnected?80:255,padConnected?230:180,130);
- char diag[96];std::snprintf(diag,sizeof(diag),"USER %d  OPEN %d  READ %d",userId,lastPadOpenResult,lastPadReadResult);text(760,82,diag,1,150,185,210);
+ char diag[112];std::snprintf(diag,sizeof(diag),"USER %d  OPEN %d  READ %d  PAD %u",userId,lastPadOpenResult,lastPadReadResult,static_cast<unsigned>(padData.connected));text(760,82,diag,1,150,185,210);
  const char*tabs[]={"BUTTON TEST","ANALOG TEST","L2 R2 TEST","TOUCHPAD","VIBRATION"};
  for(int i=0;i<5;++i){int x=42+i*238;rect(x,125,220,48,page==i?25:18,page==i?110:42,page==i?145:62);text(x+16,143,tabs[i],1,245,250,255);}
  if(page==0){
@@ -150,7 +150,7 @@ static void pollPad(){
  if(padHandle>=0){
   std::memset(&padData,0,sizeof(padData));
   lastPadReadResult=scePadRead(padHandle,&padData,1);
-  if(lastPadReadResult>0&&padData.connected){padConnected=true;++padReadOkCount;}
+  if(lastPadReadResult==0&&padData.connected){padConnected=true;++padReadOkCount;}
   else{padConnected=false;++padReadFailCount;stopRumble();scePadClose(padHandle);padHandle=-1;previousButtons=0;}
  }
 }
