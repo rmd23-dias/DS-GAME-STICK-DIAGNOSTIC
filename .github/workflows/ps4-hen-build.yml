@@ -35,6 +35,17 @@ jobs:
           echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
           echo "$TOOLCHAIN_ROOT/bin/linux" >> "$GITHUB_PATH"
           chmod +x "$TOOLCHAIN_ROOT"/bin/linux/* || true
+          echo "TOOLCHAIN_ROOT=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
+
+      - name: Stage required OpenOrbis runtime modules
+        run: |
+          mkdir -p sce_module sce_sys/about
+          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_module/libSceFios2.prx" sce_module/
+          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_module/libc.prx" sce_module/
+          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_sys/about/right.sprx" sce_sys/about/
+          test -s sce_module/libSceFios2.prx
+          test -s sce_module/libc.prx
+          test -s sce_sys/about/right.sprx
 
       - name: Generate 24-bit PS4 icon
         run: |
