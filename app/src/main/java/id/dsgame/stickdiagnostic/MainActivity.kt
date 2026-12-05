@@ -19,6 +19,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -210,7 +212,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp)
+                        Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.0.0", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -656,15 +659,12 @@ private fun DSBrandHeader(connected: Boolean, deviceName: String) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).background(Color(0xFF173C67), RoundedCornerShape(15.dp)),
-                    contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Text("DS", color = Color(0xFF5CEBFF), fontSize = 22.sp, letterSpacing = 1.sp)
-                }
+                Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(54.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("DS GAME", color = Color.White, fontSize = 19.sp, letterSpacing = 1.sp)
                     Text("STICK DIAGNOSTIC", color = Color(0xFF72DFFF), fontSize = 10.sp, letterSpacing = 1.4.sp)
-                    Text("Developed by DS GAME • RMD", color = Muted, fontSize = 9.sp)
+                    Text("KREDIT: DS GAME - RMD", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 0.5.sp)
                 }
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
