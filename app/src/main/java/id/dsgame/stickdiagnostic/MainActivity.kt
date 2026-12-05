@@ -204,29 +204,38 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus kalibrasi: $calibrationStatus\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus touchpad: $touchpadStatus ($touchpadPosition)\nStatus getaran: $vibrationStatus\nStatus kalibrasi: $calibrationStatus\nProfil kalibrasi: $calibrationSavedStatus\nAnalog kiri X/Y mentah: ${fmt(rawLeftX)} / ${fmt(rawLeftY)} | terkoreksi: ${fmt(leftX)} / ${fmt(leftY)} | drift: ${fmt(hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY))} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y mentah: ${fmt(rawRightX)} / ${fmt(rawRightY)} | terkoreksi: ${fmt(rightX)} / ${fmt(rightY)} | drift: ${fmt(hypot(rawRightX-centerRightX, rawRightY-centerRightY))} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)} | puncak: ${fmt(l2Peak)} / ${fmt(r2Peak)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
         prefs.edit().putString("history", history).apply()
         reportHistory = history
         val pdf = PdfDocument()
-        val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
         val paint = Paint().apply { textSize = 12f; color = android.graphics.Color.BLACK; isAntiAlias = true }
+        var pageNumber = 0
+        var page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, ++pageNumber).create())
         var y = 48f
+        fun nextPage() {
+            pdf.finishPage(page)
+            page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, ++pageNumber).create())
+            y = 48f
+        }
         report.lines().forEach { line ->
             val words = line.split(" ")
             var current = ""
+            val wrapped = mutableListOf<String>()
             words.forEach { word ->
                 val candidate = if (current.isEmpty()) word else "$current $word"
                 if (paint.measureText(candidate) > 510f && current.isNotEmpty()) {
-                    if (y <= 800f) page.canvas.drawText(current, 40f, y, paint)
-                    y += 18f
+                    wrapped.add(current)
                     current = word
                 } else current = candidate
             }
-            if (current.isNotEmpty() && y <= 800f) {
-                page.canvas.drawText(current, 40f, y, paint)
+            if (current.isNotEmpty()) wrapped.add(current)
+            if (wrapped.isEmpty()) wrapped.add("")
+            wrapped.forEach { textLine ->
+                if (y > 790f) nextPage()
+                page.canvas.drawText(textLine, 40f, y, paint)
                 y += 18f
             }
         }
