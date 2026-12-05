@@ -576,12 +576,14 @@ private fun GamepadDiagram(pressed: List<String>, modifier: Modifier = Modifier)
     val lit = Color(0xFF21E8FF)
     @Composable fun key(label: String, active: Boolean, wide: Boolean = false) {
         Card(
-            modifier = if (wide) Modifier.width(66.dp) else Modifier.defaultMinSize(minWidth = 42.dp),
+            // Ukuran tombol dibuat tetap agar perubahan status tekan L2/R2
+            // hanya mengubah warna, bukan tinggi/lebar diagram.
+            modifier = Modifier.width(if (wide) 66.dp else 48.dp).height(42.dp),
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFF00A9E8) else Color(0xFF10182D)),
             border = androidx.compose.foundation.BorderStroke(1.dp, if (active) lit else Color(0xFF9D8BFF))
         ) {
-            Box(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Text(label, color = if (active) Color.White else Color(0xFFD8D5FF), fontSize = 10.sp)
             }
         }
