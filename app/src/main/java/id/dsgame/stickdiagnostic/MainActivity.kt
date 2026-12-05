@@ -606,26 +606,33 @@ private fun DashboardHeroCard(connected: Boolean, deviceName: String, status: St
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF101F3D)),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5A86)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Column {
-                    Text("PUSAT DIAGNOSTIK", color = Color(0xFF6CEBFF), fontSize = 10.sp, letterSpacing = 1.7.sp)
-                    Text("STICK HEALTH", color = Color.White, fontSize = 22.sp, letterSpacing = 1.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("DS GAME • PUSAT DIAGNOSTIK", color = Color(0xFF6CEBFF), fontSize = 9.sp, letterSpacing = 1.1.sp)
+                    Text("STICK DIAGNOSTIC", color = Color.White, fontSize = 20.sp, letterSpacing = 0.6.sp)
                     Text("Pemeriksaan controller PlayStation", color = Muted, fontSize = 10.sp)
                 }
-                Box(Modifier.size(54.dp).background(Color(0xFF163D63), RoundedCornerShape(18.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Text("DS", color = Color(0xFF62E8FF), fontSize = 23.sp, letterSpacing = 1.sp)
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.ic_ds_game),
+                    contentDescription = "Logo DS GAME",
+                    modifier = Modifier.size(62.dp)
+                )
             }
             Divider(color = Color(0xFF294363))
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(9.dp).background(if (connected) Color(0xFF4CF0A0) else Color(0xFFFFC857), RoundedCornerShape(50)))
-                Text(if (connected) "CONTROLLER TERHUBUNG" else "MENUNGGU KONEKSI", color = if (connected) Color(0xFF62F2B1) else Color(0xFFFFD36B), fontSize = 10.sp, letterSpacing = 0.8.sp)
+                Text(
+                    if (connected) "CONTROLLER TERHUBUNG" else "MENUNGGU KONEKSI",
+                    color = if (connected) Color(0xFF62F2B1) else Color(0xFFFFD36B),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.7.sp
+                )
             }
-            Text(if (connected) deviceName else status, color = Color.White, fontSize = 14.sp, maxLines = 1)
-            Text("Input terakhir  •  $lastInput", color = Muted, fontSize = 10.sp, maxLines = 2)
+            Text(if (connected) deviceName else status, color = Color.White, fontSize = 13.sp, maxLines = 2)
+            Text("INPUT TERAKHIR  •  $lastInput", color = Muted, fontSize = 9.sp, maxLines = 2)
         }
     }
 }
