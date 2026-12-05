@@ -93,136 +93,59 @@ class MainActivity : ComponentActivity() {
         deadzone = calibrationPrefs.getFloat("deadzone", 0.12f)
         if (calibrationPrefs.getBoolean("saved", false)) calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
         setContent {
+            var page by remember { mutableStateOf("DASHBOARD") }
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
                 Surface(Modifier.fillMaxSize(), color = Navy) {
-                    BoxWithConstraints {
-                        val wide = maxWidth >= 760.dp
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (wide) 18.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("🎮  DS GAME", color = Color(0xFFB8C8FF), fontSize = if (wide) 20.sp else 16.sp)
-                                    Text("STICK TESTER", color = Color.White, fontSize = if (wide) 34.sp else 25.sp)
-                                    Text("DIAGNOSTIC  •  CALIBRATION  •  REPORT", color = Purple, fontSize = 11.sp)
-                                    Text("Pastikan stik Anda dalam kondisi terbaik!", color = Color(0xFFFFE45C), fontSize = 12.sp)
-                                }
-                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                    Text("PS4 HEN", color = Color.White, fontSize = 15.sp)
-                                    Text("9.00 / 11.00 / 13.02 / 13.52", color = Muted, fontSize = 10.sp)
-                                    Text("● Android build tersedia", color = Color(0xFF48F56A), fontSize = 10.sp)
-                                }
-                            }
-                            if (wide) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    (1..4).forEach { slot -> SlotCard(slot, slot == 1 && controllerStatus != "Belum ada stik terdeteksi", if (slot == 1) controllerName else "Belum terhubung", Modifier.weight(1f)) }
-                                }
-                            } else {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    (1..2).forEach { slot -> SlotCard(slot, slot == 1 && controllerStatus != "Belum ada stik terdeteksi", if (slot == 1) controllerName else "Belum terhubung", Modifier.weight(1f)) }
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    (3..4).forEach { slot -> SlotCard(slot, false, "Belum terhubung", Modifier.weight(1f)) }
-                                }
-                            }
-                            if (wide) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                                    Column(Modifier.weight(3f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        NeonCard("🎮  DETAIL PEMERIKSAAN - STIK 1") {
-                                            Text(controllerName, color = Color.White, fontSize = 16.sp)
-                                            Text(controllerStatus, color = if (controllerStatus == "Belum ada stik terdeteksi") Color(0xFFFFD34E) else Color(0xFF45F36B))
-                                            Text("USB: $usbStatus", color = Muted, fontSize = 11.sp)
-                                            Text("Input: $lastInput", color = Color.White, fontSize = 12.sp)
-                                            Text("Tombol: ${observedButtons.size}/${expectedButtons.size} terdeteksi", color = Color.White)
-                                            Text("Sedang ditekan: ${pressedButtons.joinToString(" • ").ifBlank { "Tidak ada" }}", color = Muted, fontSize = 11.sp)
-                                            GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                            Text("Belum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 11.sp)
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol terpandu dimulai" }) { Text("MULAI TES") }
-                                                OutlinedButton(onClick = { guidedTestActive = false; guidedTestIndex = 0 }) { Text("HENTIKAN") }
-                                            }
-                                            Text(if (guidedTestActive) "Tekan: ${expectedButtons.getOrNull(guidedTestIndex)}  •  langkah ${guidedTestIndex + 1}/${expectedButtons.size}" else if (guidedTestIndex >= expectedButtons.size) "Tes terpandu selesai" else "Panduan tes tombol belum dimulai", color = Purple, fontSize = 12.sp)
-                                        }
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            NeonCard("ANALOG KIRI") { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Drift: ${fmt(hypot(leftX, leftY))}  •  360°: ${leftSectors.size}/36", color = Color.White, fontSize = 11.sp) }
-                                            NeonCard("ANALOG KANAN") { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Drift: ${fmt(hypot(rightX, rightY))}  •  360°: ${rightSectors.size}/36", color = Color.White, fontSize = 11.sp) }
-                                        }
-                                    }
-                                    Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        NeonCard("⚙ MENU UTAMA") {
-                                            Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear() }, modifier = Modifier.fillMaxWidth()) { Text("▶  Tes Stik") }
-                                            OutlinedButton(onClick = { startAutoCalibration() }, modifier = Modifier.fillMaxWidth()) { Text("⊕  Kalibrasi Analog") }
-                                            OutlinedButton(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("▤  Riwayat / Ekspor PDF") }
-                                            Text("▥  Pengaturan", color = Purple)
-                                            Text("ⓘ  Tentang DS GAME", color = Muted)
-                                        }
-                                    }
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NeonCard("HASIL PEMERIKSAAN") {
-                                        Text(if (controllerStatus == "Belum ada stik terdeteksi") "MENUNGGU STIK" else "INPUT TERDETEKSI", color = if (controllerStatus == "Belum ada stik terdeteksi") Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 20.sp)
-                                        Text("Tombol teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
-                                    }
-                                    NeonCard("KALIBRASI ANALOG") {
-                                        Text(calibrationStatus, color = Color.White, fontSize = 12.sp)
-                                        Text(calibrationSavedStatus, color = Color(0xFF5CEBFF), fontSize = 11.sp)
-                                        Button(onClick = { startAutoCalibration() }) { Text("Kalibrasi Sekarang") }
-                                        OutlinedButton(onClick = { saveCalibrationProfile() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN PROFIL KALIBRASI") }
-                                        Text("Deadzone: ${(deadzone * 100).toInt()}%", color = Muted)
-                                        Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
-                                    }
-                                    NeonCard("RIWAYAT SERVIS") { Text(reportHistory, color = Color.White, fontSize = 11.sp, maxLines = 5) }
-                                }
-                            } else {
-                                NeonCard("DETAIL PEMERIKSAAN - STIK 1") {
-                                    Text(controllerName, color = Color.White)
-                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                    Text(controllerStatus, color = Purple)
-                                    Text("USB: $usbStatus", color = Muted, fontSize = 11.sp)
-                                    Text(lastInput, color = Color.White, fontSize = 12.sp)
-                                    Text("Tombol terdeteksi: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
-                                    Text("Belum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 11.sp)
-                                    Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear() }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
-                                    Text(if (guidedTestActive) "Tekan: ${expectedButtons.getOrNull(guidedTestIndex)}" else "Tes terpandu siap", color = Purple)
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NeonCard("ANALOG KIRI") { AxisCard("X", leftX); AxisCard("Y", leftY); Text("${leftSectors.size}/36 sektor", color = Muted, fontSize = 10.sp) }
-                                    NeonCard("ANALOG KANAN") { AxisCard("X", rightX); AxisCard("Y", rightY); Text("${rightSectors.size}/36 sektor", color = Muted, fontSize = 10.sp) }
-                                }
-                                NeonCard("MENU UTAMA") {
-                                    Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear() }, modifier = Modifier.fillMaxWidth()) { Text("▶ Tes Stik") }
-                                    OutlinedButton(onClick = { startAutoCalibration() }, modifier = Modifier.fillMaxWidth()) { Text("⊕ Kalibrasi Analog") }
-                                    OutlinedButton(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("▤ Simpan Hasil & Ekspor PDF") }
-                                }
-                                NeonCard("HASIL PEMERIKSAAN & KALIBRASI") {
-                                    Text(if (controllerStatus == "Belum ada stik terdeteksi") "MENUNGGU STIK" else "INPUT TERDETEKSI", color = Color(0xFF45F36B))
-                                    Text(calibrationStatus, color = Color.White, fontSize = 12.sp)
-                                    Text("Deadzone aplikasi: ${(deadzone * 100).toInt()}%", color = Muted)
-                                    Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
-                                    OutlinedButton(onClick = { calibrateCenter() }, modifier = Modifier.fillMaxWidth()) { Text("KALIBRASI MANUAL") }
-                                    Button(onClick = { saveCalibrationProfile() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN PROFIL KALIBRASI") }
-                                    Text(calibrationSavedStatus, color = Color(0xFF5CEBFF), fontSize = 11.sp)
-                                    OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.fillMaxWidth()) { Text("RESET KALIBRASI") }
-                                }
-                            }
-                            NeonCard("TES TRIGGER, TOUCHPAD & GETARAN") {
-                                AxisCard("L2 / LT", l2, true)
-                                AxisCard("R2 / RT", r2, true)
-                                Text("Touchpad: $touchpadStatus", color = Color.White, fontSize = 12.sp)
-                                Text(touchpadPosition, color = Muted, fontSize = 11.sp)
-                                Text("Motor getar: $vibrationStatus", color = Color.White, fontSize = 12.sp)
-                                Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN STIK") }
-                                Text("Jika fitur tidak didukung oleh stik atau Android, aplikasi akan menampilkan statusnya.", color = Muted, fontSize = 10.sp)
-                                Text(diagnosisSummary(), color = Color.White, fontSize = 12.sp)
-                            }
-                            NeonCard("DATA SERVIS") {
-                                OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                                OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan pemeriksaan / perbaikan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                                Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN HASIL & EKSPOR PDF") }
-                                Text("Riwayat: $reportHistory", color = Muted, fontSize = 11.sp)
-                            }
-                            NeonCard("DONASI DS GAME") { Text("Donasi sukarela. Fitur tetap terbuka tanpa donasi. QRIS akan ditampilkan setelah gambar asli dimasukkan dan diuji pindai.", color = Muted, fontSize = 11.sp) }
-                            Text("Developed by DS GAME  |  Created by RMD  •  Gaming Better Together!", color = Purple, fontSize = 11.sp)
-                            Text("Catatan: hasil diagnosis adalah indikasi awal, bukan kepastian kerusakan komponen. Kalibrasi hanya berlaku di aplikasi ini.", color = Muted, fontSize = 10.sp)
+                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column { Text("🎮 DS GAME", color = Color(0xFFB8C8FF), fontSize = 16.sp); Text("STICK DIAGNOSTIC", color = Color.White, fontSize = 21.sp); Text("Developed by DS GAME • RMD", color = Purple, fontSize = 10.sp) }
+                            Text(if (controllerStatus == "Belum ada stik terdeteksi") "● MENUNGGU" else "● TERHUBUNG", color = if (controllerStatus == "Belum ada stik terdeteksi") Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 10.sp)
                         }
+                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("DASHBOARD", "TES PS3", "TES PS4").forEach { item ->
+                                Button(onClick = { page = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 9.dp, horizontal = 3.dp), colors = ButtonDefaults.buttonColors(containerColor = if (page == item) Color(0xFF5945A8) else Panel)) { Text(item, fontSize = 10.sp, maxLines = 1) }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (page == "DASHBOARD") {
+                                NeonCard("STATUS STIK") { Text(controllerName, color = Color.White, fontSize = 16.sp); Text(controllerStatus, color = Purple); Text("USB: $usbStatus", color = Muted, fontSize = 11.sp); Text("Input terakhir: $lastInput", color = Color.White, fontSize = 11.sp) }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NeonCard("TES STIK PS3") { Text("Tes tombol, analog, trigger, getaran dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS3" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS3") } }
+                                    NeonCard("TES STIK PS4") { Text("Tes tombol, analog, trigger, touchpad dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS4" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS4") } }
+                                }
+                                NeonCard("RINGKASAN PEMERIKSAAN") { Text("Tombol terdeteksi: ${observedButtons.size}/${expectedButtons.size}", color = Color.White); Text("Analog kiri: X ${fmt(leftX)} • Y ${fmt(leftY)}", color = Muted, fontSize = 11.sp); Text("Analog kanan: X ${fmt(rightX)} • Y ${fmt(rightY)}", color = Muted, fontSize = 11.sp); Text("Kalibrasi: $calibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN / EKSPOR LAPORAN PDF") } }
+                                NeonCard("RIWAYAT & DONASI") { Text(reportHistory, color = Muted, fontSize = 11.sp, maxLines = 4); Text("Donasi sukarela DS GAME. Fitur tetap terbuka tanpa donasi. QRIS asli akan ditambahkan setelah gambar merchant dimasukkan dan diuji pindai.", color = Muted, fontSize = 10.sp) }
+                            } else {
+                                Text(if (page == "TES PS3") "PEMERIKSAAN DUALSHOCK 3 / STIK KW" else "PEMERIKSAAN DUALSHOCK 4 / STIK KW", color = Color(0xFF5CEBFF), fontSize = 14.sp)
+                                NeonCard("KONEKSI & TES TOMBOL") {
+                                    Text(controllerName, color = Color.White); Text(controllerStatus, color = Muted, fontSize = 11.sp); Text("Input: $lastInput", color = Color.White, fontSize = 11.sp)
+                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
+                                    Text("Teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
+                                    Text("Belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 10.sp)
+                                    Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
+                                    OutlinedButton(onClick = { guidedTestActive = false }, modifier = Modifier.fillMaxWidth()) { Text("HENTIKAN TES") }
+                                    Text(if (guidedTestActive) "LANGKAH ${guidedTestIndex + 1}/${expectedButtons.size} • TEKAN: ${expectedButtons.getOrNull(guidedTestIndex) ?: "SELESAI"}" else if (guidedTestIndex >= expectedButtons.size) "TES TOMBOL SELESAI" else "Tekan MULAI TES untuk memulai", color = Purple, fontSize = 12.sp)
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NeonCard("ANALOG KIRI") { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                    NeonCard("ANALOG KANAN") { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                }
+                                NeonCard("TRIGGER, TOUCHPAD & GETARAN") { AxisCard("L2", l2, true); AxisCard("R2", r2, true); Text("Touchpad: $touchpadStatus • $touchpadPosition", color = Muted, fontSize = 10.sp); Text("Getaran: $vibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN") }; Text(diagnosisSummary(), color = Color.White, fontSize = 11.sp) }
+                                NeonCard("KALIBRASI & LAPORAN") {
+                                    Text(calibrationStatus, color = Color.White, fontSize = 11.sp); Text(calibrationSavedStatus, color = Muted, fontSize = 10.sp)
+                                    Text("Deadzone aplikasi: ${(deadzone * 100).toInt()}%", color = Muted); Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
+                                    Button(onClick = { startAutoCalibration() }, modifier = Modifier.fillMaxWidth()) { Text("KALIBRASI OTOMATIS (JANGAN SENTUH ANALOG)") }
+                                    OutlinedButton(onClick = { saveCalibrationProfile() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN PROFIL STIK") }
+                                    OutlinedButton(onClick = { resetAnalogAnalysis() }, modifier = Modifier.fillMaxWidth()) { Text("RESET DATA ANALOG") }
+                                    OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan servis") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                                    Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN HASIL & EKSPOR PDF") }
+                                }
+                            }
+                        }
+                        Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp)
                     }
                 }
             }
@@ -481,7 +404,7 @@ class MainActivity : ComponentActivity() {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
-            rawRightX = axis(event, MotionEvent.AXIS_RX, MotionEvent.AXIS_Z); rawRightY = axis(event, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ)
+            rawRightX = axisAny(event, MotionEvent.AXIS_RX, MotionEvent.AXIS_Z, MotionEvent.AXIS_RUDDER, MotionEvent.AXIS_WHEEL); rawRightY = axisAny(event, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ)
             leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
             leftY = applyDeadzone(correctAxis(rawLeftY, centerLeftY), deadzone)
             rightX = applyDeadzone(correctAxis(rawRightX, centerRightX), deadzone)
@@ -514,6 +437,12 @@ class MainActivity : ComponentActivity() {
         val range = event.device?.getMotionRange(primary, event.source)
         if (range != null) return event.getAxisValue(primary).coerceIn(-1f, 1f)
         return fallback?.let { event.getAxisValue(it).coerceIn(-1f, 1f) } ?: 0f
+    }
+
+    private fun axisAny(event: MotionEvent, vararg candidates: Int): Float {
+        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
+        val selected = candidates.firstOrNull { it in ranges } ?: return 0f
+        return event.getAxisValue(selected).coerceIn(-1f, 1f)
     }
 
     private fun trigger(event: MotionEvent, primary: Int, fallback: Int): Float {
