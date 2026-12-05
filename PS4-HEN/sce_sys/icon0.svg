@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="72" fill="#070d19"/><rect x="28" y="28" width="456" height="456" rx="72" fill="none" stroke="#23bef5" stroke-width="12"/>
+<text x="256" y="145" text-anchor="middle" font-family="Arial,sans-serif" font-size="56" font-weight="bold" fill="#e1f5ff">DS GAME</text>
+<path d="M112 220 Q112 190 150 190 H362 Q400 190 400 228 L424 310 Q432 344 400 344 Q384 344 366 320 L342 292 H170 L146 320 Q128 344 108 344 Q80 344 88 310Z" fill="#112a41" stroke="#46dcff" stroke-width="10"/>
+<path d="M155 235V285 M130 260H180" stroke="#4bdcff" stroke-width="18" stroke-linecap="round"/>
+<circle cx="330" cy="242" r="18" fill="none" stroke="#ff4b7d" stroke-width="10"/><circle cx="370" cy="282" r="18" fill="none" stroke="#4bdcff" stroke-width="10"/>
+<text x="256" y="410" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="bold" fill="#50d2f5">PS4 CONTROLLER TEST</text></svg>
