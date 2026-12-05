@@ -16,43 +16,57 @@ jobs:
         working-directory: PS4-HEN
     steps:
       - uses: actions/checkout@v4
+
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y clang lld libicu-dev python3-pil
+
+      - name: Install .NET runtime
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
       - name: Install OpenOrbis toolchain
         run: |
           curl -L --fail https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/openorbis.tar.gz
           mkdir -p "$RUNNER_TEMP/openorbis"
           tar -xzf /tmp/openorbis.tar.gz -C "$RUNNER_TEMP/openorbis"
-          test -f "$RUNNER_TEMP/openorbis/link.x"
-          chmod +x "$RUNNER_TEMP/openorbis"/bin/linux/* || true
-          echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/openorbis" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/openorbis/bin/linux" >> "$GITHUB_PATH"
-      - name: Generate package icon
+          TOOLCHAIN_ROOT="$(find "$RUNNER_TEMP/openorbis" -name link.x -printf '%h' -quit)"
+          test -n "$TOOLCHAIN_ROOT"
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
+          echo "$TOOLCHAIN_ROOT/bin/linux" >> "$GITHUB_PATH"
+          chmod +x "$TOOLCHAIN_ROOT"/bin/linux/* || true
+
+      - name: Generate 24-bit PS4 icon
         run: |
+          mkdir -p sce_sys
           python3 - <<'PY'
           from PIL import Image, ImageDraw, ImageFont
           im = Image.new("RGB", (512, 512), (7, 13, 25))
           d = ImageDraw.Draw(im)
-          d.rounded_rectangle((28, 28, 484, 484), radius=72, outline=(35, 190, 245), width=12)
-          d.rounded_rectangle((92, 190, 420, 330), radius=42, fill=(17, 42, 65), outline=(70, 220, 255), width=10)
-          d.rectangle((145, 235, 205, 255), fill=(75, 220, 255))
-          d.rectangle((165, 215, 185, 275), fill=(75, 220, 255))
-          d.ellipse((315, 220, 355, 260), outline=(255, 75, 125), width=10)
-          d.ellipse((365, 260, 405, 300), outline=(75, 220, 255), width=10)
-          f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 42)
-          small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
-          d.text((110, 90), "DS GAME", font=f, fill=(225, 245, 255))
-          d.text((118, 365), "PS4 CONTROLLER TEST", font=small, fill=(80, 210, 245))
+          d.rounded_rectangle((24, 24, 488, 488), radius=68, outline=(35, 190, 245), width=12)
+          d.rounded_rectangle((78, 188, 434, 330), radius=42, fill=(17, 42, 65), outline=(70, 220, 255), width=10)
+          d.rectangle((130, 245, 194, 265), fill=(75, 220, 255))
+          d.rectangle((152, 223, 172, 287), fill=(75, 220, 255))
+          d.ellipse((318, 218, 362, 262), outline=(255, 75, 125), width=10)
+          d.ellipse((372, 264, 416, 308), outline=(75, 220, 255), width=10)
+          f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
+          small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
+          d.text((112, 92), "DS GAME", font=f, fill=(225, 245, 255))
+          d.text((112, 370), "PS4 CONTROLLER TEST", font=small, fill=(80, 210, 245))
           im.save("sce_sys/icon0.png", format="PNG", optimize=True)
+          assert im.mode == "RGB" and im.size == (512, 512)
           PY
-      - name: Compile native app
-        run: make
-      - name: Package FPKG
+
+      - name: Build EBOOT and FPKG
+        run: make pkg
+
+      - name: Verify package output
         run: |
-          mkdir -p ../dist
-          scripts/ps4/make-pkg.sh --eboot eboot.bin --out-dir ../dist --title-id DSGM00001 --title "DS GAME PS4 HEN Controller Tester"
+          test -d dist
+          find dist -maxdepth 1 -type f -name '*.pkg' -print -quit | grep -q .
+
       - uses: actions/upload-artifact@v4
         with:
           name: DS-GAME-PS4-HEN-PKG
-          path: dist/*.pkg
+          path: PS4-HEN/dist/*.pkg
           if-no-files-found: error
