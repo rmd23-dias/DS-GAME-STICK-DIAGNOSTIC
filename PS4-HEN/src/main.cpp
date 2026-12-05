@@ -107,6 +107,12 @@ static void triggerBoxCompact(int x,int y,const char*label,uint8_t raw){
  rect(x+12,y+32,88,6,30,50,75);
  if(padConnected)rect(x+12,y+32,static_cast<int>(88.0f*raw/255.0f),6,20,220,255);
 }
+static void unavailableBoxCompact(int x,int y,const char*label){
+ rect(x,y,112,46,28,34,48);
+ rect(x,y,112,46,75,85,100,false);
+ text(x+14,y+8,label,2,150,165,180);
+ text(x+14,y+29,"N/A",1,150,165,180);
+}
 static void bar(int x,int y,const char*label,uint8_t raw,bool available){
  text(x,y,label,2,210,230,245);rect(x,y+25,260,18,35,53,72);
  if(available){float v=raw/255.0f;rect(x,y+25,static_cast<int>(260*v),18,30,190,225);
@@ -145,7 +151,7 @@ static void draw(){
   buttonBoxCompact(42,606,"L1",ORBIS_PAD_BUTTON_L1);triggerBoxCompact(160,606,"L2",padData.analogButtons.l2);
   buttonBoxCompact(278,606,"R1",ORBIS_PAD_BUTTON_R1);triggerBoxCompact(396,606,"R2",padData.analogButtons.r2);
   buttonBoxCompact(514,606,"L3",ORBIS_PAD_BUTTON_L3);buttonBoxCompact(632,606,"R3",ORBIS_PAD_BUTTON_R3);
-  buttonBoxCompact(750,606,"PS",ORBIS_PAD_BUTTON_PS);buttonBoxCompact(868,606,"SHARE",ORBIS_PAD_BUTTON_SHARE);
+  unavailableBoxCompact(750,606,"PS");unavailableBoxCompact(868,606,"SHARE");
   buttonBoxCompact(986,606,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBoxCompact(1104,606,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
  }else if(page==1){
   drawStick(345,390,125,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
