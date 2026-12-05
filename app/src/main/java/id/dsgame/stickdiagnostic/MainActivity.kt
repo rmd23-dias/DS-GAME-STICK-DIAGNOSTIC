@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                                     Text("Donasi bersifat sukarela. Semua fitur pemeriksaan tetap bisa digunakan tanpa donasi.", color = Muted, fontSize = 11.sp)
                                     Text("QRIS merchant asli akan dipasang setelah gambar QRIS DS GAME tersedia dan diuji pindai.", color = Color(0xFFFFD36B), fontSize = 10.sp)
                                 }
-                            }                            } else {
+                            } else {
                                 Text(if (page == "TES PS3") "PEMERIKSAAN DUALSHOCK 3 / STIK KW" else "PEMERIKSAAN DUALSHOCK 4 / STIK KW", color = Color(0xFF5CEBFF), fontSize = 14.sp)
                                 NeonCard("KONEKSI & TES TOMBOL") {
                                     Text(controllerName, color = Color.White); Text(controllerStatus, color = Muted, fontSize = 11.sp); Text("Input: $lastInput", color = Color.White, fontSize = 11.sp)
