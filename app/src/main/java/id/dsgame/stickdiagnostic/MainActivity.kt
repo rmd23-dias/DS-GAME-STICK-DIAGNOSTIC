@@ -3,6 +3,7 @@ package id.dsgame.stickdiagnostic
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.hardware.usb.UsbManager
 import android.content.ContentValues
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
@@ -40,6 +41,7 @@ private val Muted = Color(0xFF9AA7C5)
 class MainActivity : ComponentActivity() {
     private var controllerStatus by mutableStateOf("Belum ada stik terdeteksi")
     private var controllerName by mutableStateOf("-")
+    private var usbStatus by mutableStateOf("Belum diperiksa")
     private var lastInput by mutableStateOf("Hubungkan stik melalui USB OTG atau Bluetooth")
     private var leftX by mutableFloatStateOf(0f)
     private var leftY by mutableFloatStateOf(0f)
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshConnectedControllers()
+        refreshUsbStatus()
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
@@ -84,6 +87,7 @@ class MainActivity : ComponentActivity() {
                         Text("Developed by DS GAME | Created by RMD", color = Muted, fontSize = 11.sp)
                         InfoCard("STATUS KONEKSI", controllerStatus)
                         InfoCard("NAMA PERANGKAT", controllerName)
+                        InfoCard("PEMERIKSAAN USB", usbStatus)
                         InfoCard("INPUT TERAKHIR", lastInput)
                         Text("TES TOMBOL", color = Color.White, fontSize = 16.sp)
                         InfoCard("TOMBOL YANG SEDANG DITEKAN", if (pressedButtons.isEmpty()) "Belum ada tombol ditekan" else pressedButtons.joinToString("  •  "))
@@ -129,7 +133,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); refreshConnectedControllers() }
+    override fun onResume() { super.onResume(); refreshConnectedControllers(); refreshUsbStatus() }
+
+    private fun refreshUsbStatus() {
+        val manager = getSystemService(USB_SERVICE) as UsbManager
+        val devices = manager.deviceList.values.toList()
+        usbStatus = if (devices.isEmpty()) "Tidak ada perangkat USB host yang terdeteksi. Jika stik tetap terbaca saat Bluetooth aktif, gunakan mode Bluetooth." else devices.joinToString("\\n") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+    }
 
     private fun refreshConnectedControllers() {
         val devices = mutableListOf<InputDevice>()
@@ -153,7 +163,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus kalibrasi: $calibrationStatus\nAnalog kiri X/Y: ${fmt(leftX)} / ${fmt(leftY)} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y: ${fmt(rightX)} / ${fmt(rightY)} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)} | kalibrasi titik tengah: aktif bila offset tidak nol\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
