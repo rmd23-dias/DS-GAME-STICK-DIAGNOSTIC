@@ -82,12 +82,15 @@ class MainActivity : ComponentActivity() {
     private var reportHistory by mutableStateOf("")
     private var controllerCode by mutableStateOf("")
     private var repairNotes by mutableStateOf("")
+    private var savedReports by mutableStateOf(listOf<Pair<String, String>>())
+    private var selectedReport by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         refreshConnectedControllers()
         refreshUsbStatus()
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
+        loadSavedReports()
         val calibrationPrefs = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
         centerLeftX = calibrationPrefs.getFloat("centerLeftX", 0f)
         centerLeftY = calibrationPrefs.getFloat("centerLeftY", 0f)
@@ -100,6 +103,14 @@ class MainActivity : ComponentActivity() {
             val pageScrollState = rememberScrollState()
             LaunchedEffect(page) { pageScrollState.scrollTo(0) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
+                selectedReport?.let { reportText ->
+                    AlertDialog(
+                        onDismissRequest = { selectedReport = null },
+                        title = { Text("LAPORAN PEMERIKSAAN TERSIMPAN") },
+                        text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { Text(reportText, color = Color.White, fontSize = 11.sp) } },
+                        confirmButton = { TextButton(onClick = { selectedReport = null }) { Text("TUTUP") } }
+                    )
+                }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -121,7 +132,7 @@ class MainActivity : ComponentActivity() {
                                     NeonCard("TES STIK PS4", Modifier.weight(1f)) { Text("Tes tombol, analog, trigger, touchpad dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS4" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS4") } }
                                 }
                                 NeonCard("RINGKASAN PEMERIKSAAN") { Text("Tombol terdeteksi: ${observedButtons.size}/${expectedButtons.size}", color = Color.White); Text("Analog kiri: X ${fmt(leftX)} • Y ${fmt(leftY)}", color = Muted, fontSize = 11.sp); Text("Analog kanan: X ${fmt(rightX)} • Y ${fmt(rightY)}", color = Muted, fontSize = 11.sp); Text("Kalibrasi: $calibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN / EKSPOR LAPORAN PDF") } }
-                                NeonCard("RIWAYAT & DONASI") { Text(reportHistory, color = Muted, fontSize = 11.sp, maxLines = 4); Text("Donasi sukarela DS GAME. Fitur tetap terbuka tanpa donasi. QRIS asli akan ditambahkan setelah gambar merchant dimasukkan dan diuji pindai.", color = Muted, fontSize = 10.sp) }
+                                NeonCard("RIWAYAT & DONASI") { Text(reportHistory, color = Muted, fontSize = 11.sp, maxLines = 4); Button(onClick = { selectedReport = savedReports.firstOrNull()?.second }, modifier = Modifier.fillMaxWidth(), enabled = savedReports.isNotEmpty()) { Text("BUKA LAPORAN TERAKHIR") }; Text("Jumlah laporan tersimpan: ${savedReports.size}", color = Muted, fontSize = 10.sp); Text("Donasi sukarela DS GAME. Fitur tetap terbuka tanpa donasi. QRIS asli menunggu gambar merchant untuk dipasang dan diuji pindai.", color = Muted, fontSize = 10.sp) }
                             } else {
                                 Text(if (page == "TES PS3") "PEMERIKSAAN DUALSHOCK 3 / STIK KW" else "PEMERIKSAAN DUALSHOCK 4 / STIK KW", color = Color(0xFF5CEBFF), fontSize = 14.sp)
                                 NeonCard("KONEKSI & TES TOMBOL") {
@@ -202,14 +213,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun loadSavedReports() {
+        val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
+        savedReports = prefs.all.keys.filter { it.startsWith("report_") }.sortedDescending().mapNotNull { key ->
+            prefs.getString(key, null)?.let { report -> key to report }
+        }.take(20)
+    }
+
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nPemeriksaan USB: $usbStatus\nStatus touchpad: $touchpadStatus ($touchpadPosition)\nStatus getaran: $vibrationStatus\nStatus kalibrasi: $calibrationStatus\nProfil kalibrasi: $calibrationSavedStatus\nAnalog kiri X/Y mentah: ${fmt(rawLeftX)} / ${fmt(rawLeftY)} | terkoreksi: ${fmt(leftX)} / ${fmt(leftY)} | drift: ${fmt(hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY))} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y mentah: ${fmt(rawRightX)} / ${fmt(rawRightY)} | terkoreksi: ${fmt(rightX)} / ${fmt(rightY)} | drift: ${fmt(hypot(rawRightX-centerRightX, rawRightY-centerRightY))} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)} | puncak: ${fmt(l2Peak)} / ${fmt(r2Peak)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
+        val reportKey = "report_" + stamp.replace(Regex("[^0-9]"), "")
         val old = prefs.getString("history", "") ?: ""
         val history = (listOf("$stamp | $controllerName | $controllerStatus") + old.lines().filter { it.isNotBlank() }).take(20).joinToString("\n")
-        prefs.edit().putString("history", history).apply()
+        val editor = prefs.edit().putString("history", history).putString(reportKey, report)
+        prefs.all.keys.filter { it.startsWith("report_") }.sorted().dropLast(19).forEach { editor.remove(it) }
+        editor.apply()
         reportHistory = history
+        loadSavedReports()
         val pdf = PdfDocument()
         val paint = Paint().apply { textSize = 12f; color = android.graphics.Color.BLACK; isAntiAlias = true }
         var pageNumber = 0
