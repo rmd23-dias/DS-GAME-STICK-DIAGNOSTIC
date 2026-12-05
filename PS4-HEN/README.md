@@ -14,14 +14,19 @@ Dedicated PS4 homebrew controller tester. The Android application is intentional
 No reports, PDF, history, calibration, donation, QRIS or unrelated settings.
 
 ## First native implementation committed
-- SDL2-based 1280x720 interface and controller event loop.
+- SDL2-based interface and controller event loop.
 - Five compact pages, button indicators, dual stick visualization and trigger bars.
 - Vibration is only triggered by the user and is time-limited.
-- Touchpad details are explicitly not fabricated; this first pass does not yet read touch coordinates/contact count.
-- The current stick test uses SDL controller axes. Raw center/drift values are displayed separately from deadzone-adjusted dot position.
+- Touchpad details are explicitly not fabricated; touch coordinates/contact count are not yet implemented in this first pass.
+- The current stick test uses SDL controller axes.
 
-## Build prerequisites
-Install OpenOrbis PS4 Toolchain and its SDL2 port, then set `OO_PS4_TOOLCHAIN` to the toolchain root. Run `make` from this directory. The upstream OpenOrbis SDL2 sample links SDL2 and `libScePad`; package creation also requires valid `sce_sys/icon0.png`, `param.sfo` and `eboot.bin`.
+## Packaging
+The GitHub Actions workflow stages the official OpenOrbis SDL2 sample package files:
+- `sce_module/libc.prx`
+- `sce_module/libSceFios2.prx`
+- `sce_sys/about/right.prx`
+
+The package build must pass `PkgTool.Core pkg_validate --verbose` before the PKG artifact is uploaded.
 
 ## Not yet verified
-This is source code, not a released PKG. It has not yet been compiled with the OpenOrbis SDK or tested on a PS4/HEN console. Firmware targets 9.00, 11.00, 13.02 and 13.52 remain an unverified test matrix.
+A successful CI build is not proof of runtime compatibility. The PKG must still be installed and launched on a real PS4 HEN console. Firmware targets 9.00, 11.00, 13.02 and 13.52 remain an unverified test matrix.
