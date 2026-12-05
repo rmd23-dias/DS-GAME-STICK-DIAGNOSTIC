@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
         if (calibrationPrefs.getBoolean("saved", false)) calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
         setContent {
             var page by remember { mutableStateOf("DASHBOARD") }
+            val pageScrollState = rememberScrollState()
+            LaunchedEffect(page) { pageScrollState.scrollTo(0) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
                 Surface(Modifier.fillMaxSize(), color = Navy) {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
@@ -108,12 +110,12 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
                                 NeonCard("STATUS STIK") { Text(controllerName, color = Color.White, fontSize = 16.sp); Text(controllerStatus, color = Purple); Text("USB: $usbStatus", color = Muted, fontSize = 11.sp); Text("Input terakhir: $lastInput", color = Color.White, fontSize = 11.sp) }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NeonCard("TES STIK PS3") { Text("Tes tombol, analog, trigger, getaran dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS3" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS3") } }
-                                    NeonCard("TES STIK PS4") { Text("Tes tombol, analog, trigger, touchpad dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS4" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS4") } }
+                                    NeonCard("TES STIK PS3", Modifier.weight(1f)) { Text("Tes tombol, analog, trigger, getaran dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS3" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS3") } }
+                                    NeonCard("TES STIK PS4", Modifier.weight(1f)) { Text("Tes tombol, analog, trigger, touchpad dan laporan", color = Muted, fontSize = 11.sp); Button(onClick = { page = "TES PS4" }, modifier = Modifier.fillMaxWidth()) { Text("BUKA TES PS4") } }
                                 }
                                 NeonCard("RINGKASAN PEMERIKSAAN") { Text("Tombol terdeteksi: ${observedButtons.size}/${expectedButtons.size}", color = Color.White); Text("Analog kiri: X ${fmt(leftX)} • Y ${fmt(leftY)}", color = Muted, fontSize = 11.sp); Text("Analog kanan: X ${fmt(rightX)} • Y ${fmt(rightY)}", color = Muted, fontSize = 11.sp); Text("Kalibrasi: $calibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN / EKSPOR LAPORAN PDF") } }
                                 NeonCard("RIWAYAT & DONASI") { Text(reportHistory, color = Muted, fontSize = 11.sp, maxLines = 4); Text("Donasi sukarela DS GAME. Fitur tetap terbuka tanpa donasi. QRIS asli akan ditambahkan setelah gambar merchant dimasukkan dan diuji pindai.", color = Muted, fontSize = 10.sp) }
@@ -129,8 +131,8 @@ class MainActivity : ComponentActivity() {
                                     Text(if (guidedTestActive) "LANGKAH ${guidedTestIndex + 1}/${expectedButtons.size} • TEKAN: ${expectedButtons.getOrNull(guidedTestIndex) ?: "SELESAI"}" else if (guidedTestIndex >= expectedButtons.size) "TES TOMBOL SELESAI" else "Tekan MULAI TES untuk memulai", color = Purple, fontSize = 12.sp)
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    NeonCard("ANALOG KIRI") { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
-                                    NeonCard("ANALOG KANAN") { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                    NeonCard("ANALOG KIRI", Modifier.weight(1f)) { AnalogStickPad("KIRI", leftX, leftY); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
+                                    NeonCard("ANALOG KANAN", Modifier.weight(1f)) { AnalogStickPad("KANAN", rightX, rightY); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
                                 }
                                 NeonCard("TRIGGER, TOUCHPAD & GETARAN") { AxisCard("L2", l2, true); AxisCard("R2", r2, true); Text("Touchpad: $touchpadStatus • $touchpadPosition", color = Muted, fontSize = 10.sp); Text("Getaran: $vibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN") }; Text(diagnosisSummary(), color = Color.White, fontSize = 11.sp) }
                                 NeonCard("KALIBRASI & LAPORAN") {
@@ -477,8 +479,8 @@ private fun AxisCard(title: String, value: Float, isTrigger: Boolean = false) {
 
  
 @Composable
-private fun NeonCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B3A))) {
+private fun NeonCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B3A))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(title, color = Color(0xFFBDA7FF), fontSize = 13.sp)
             content()
