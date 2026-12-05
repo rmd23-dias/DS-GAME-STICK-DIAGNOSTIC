@@ -24,12 +24,12 @@ public:
 
     StickSample update(uint8_t rawX, uint8_t rawY) {
         // DS4 byte axes are centered approximately at 128.
-        const float x = (static_cast<float>(rawX) - 128.0f) / 127.0f;
-        const float y = (static_cast<float>(rawY) - 128.0f) / 127.0f;
+        const float x = std::max(-1.0f, std::min(1.0f, (static_cast<float>(rawX) - 128.0f) / 127.0f));
+        const float y = std::max(-1.0f, std::min(1.0f, (static_cast<float>(rawY) - 128.0f) / 127.0f));
         const float radius = std::min(1.0f, std::sqrt(x * x + y * y));
 
-        sample_.x = std::max(-1.0f, std::min(1.0f, x));
-        sample_.y = std::max(-1.0f, std::min(1.0f, y));
+        sample_.x = x;
+        sample_.y = y;
         sample_.radius = radius;
         sample_.drift = radius >= kDriftThreshold;
         sample_.outsideDeadzone = radius > kDisplayDeadzone;
@@ -41,8 +41,8 @@ public:
             sample_.displayedY = 0.0f;
         } else {
             const float scaled = (radius - kDisplayDeadzone) / (1.0f - kDisplayDeadzone);
-            sample_.displayedX = (x / radius) * scaled;
-            sample_.displayedY = (y / radius) * scaled;
+            sample_.displayedX = (sample_.x / radius) * scaled;
+            sample_.displayedY = (sample_.y / radius) * scaled;
         }
 
         maxRadius_ = std::max(maxRadius_, radius);
