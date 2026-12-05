@@ -351,8 +351,10 @@ class MainActivity : ComponentActivity() {
 
     private fun fmt(value: Float): String = String.format(Locale.US, "%.2f", value)
     private fun isControllerEvent(event: KeyEvent): Boolean {
-        val sources = event.device?.sources ?: event.source
-        return (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) || (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK)
+        val sources = event.source or (event.device?.sources ?: 0)
+        return (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) ||
+            (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) ||
+            (sources and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -434,9 +436,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun axis(event: MotionEvent, primary: Int, fallback: Int? = null): Float {
-        val range = event.device?.getMotionRange(primary, event.source)
-        if (range != null) return event.getAxisValue(primary).coerceIn(-1f, 1f)
-        return fallback?.let { event.getAxisValue(it).coerceIn(-1f, 1f) } ?: 0f
+        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
+        if (primary in ranges) return event.getAxisValue(primary).coerceIn(-1f, 1f)
+        if (fallback != null && fallback in ranges) return event.getAxisValue(fallback).coerceIn(-1f, 1f)
+        return 0f
     }
 
     private fun axisAny(event: MotionEvent, vararg candidates: Int): Float {
@@ -446,9 +449,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun trigger(event: MotionEvent, primary: Int, fallback: Int): Float {
-        val range = event.device?.getMotionRange(primary, event.source)
-        val value = if (range != null) event.getAxisValue(primary) else event.getAxisValue(fallback)
-        return value.coerceIn(0f, 1f)
+        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
+        val selected = if (primary in ranges) primary else fallback
+        return event.getAxisValue(selected).coerceIn(0f, 1f)
     }
 }
 
@@ -498,25 +501,41 @@ private fun SlotCard(slot: Int, connected: Boolean, device: String, modifier: Mo
 @Composable
 private fun GamepadDiagram(pressed: List<String>, modifier: Modifier = Modifier) {
     val lit = Color(0xFF21E8FF)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("PANEL TOMBOL — menyala saat ditekan", color = lit, fontSize = 11.sp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            ButtonLight("L1", pressed.contains("L1")); ButtonLight("L2", pressed.contains("L2")); ButtonLight("SHARE", pressed.contains("SHARE / SELECT")); ButtonLight("OPTIONS", pressed.contains("OPTIONS / START")); ButtonLight("R2", pressed.contains("R2")); ButtonLight("R1", pressed.contains("R1"))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ButtonLight("▲", pressed.contains("DPAD ATAS"))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { ButtonLight("◀", pressed.contains("DPAD KIRI")); ButtonLight("▶", pressed.contains("DPAD KANAN")) }
-                ButtonLight("▼", pressed.contains("DPAD BAWAH"))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { ButtonLight("△", pressed.contains("TRIANGLE / Y")); ButtonLight("○", pressed.contains("CIRCLE / B")) }
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { ButtonLight("□", pressed.contains("SQUARE / X")); ButtonLight("✕", pressed.contains("CROSS / A")) }
+    @Composable fun key(label: String, active: Boolean, wide: Boolean = false) {
+        Card(
+            modifier = if (wide) Modifier.width(66.dp) else Modifier.defaultMinSize(minWidth = 42.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFF00A9E8) else Color(0xFF10182D)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, if (active) lit else Color(0xFF9D8BFF))
+        ) {
+            Box(Modifier.padding(horizontal = 8.dp, vertical = 9.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Text(label, color = if (active) Color.White else Color(0xFFD8D5FF), fontSize = 10.sp)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            ButtonLight("L3", pressed.contains("L3")); Spacer(Modifier.width(10.dp)); ButtonLight("PS", pressed.contains("PS / HOME")); Spacer(Modifier.width(10.dp)); ButtonLight("R3", pressed.contains("R3"))
+    }
+    Column(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("LAYOUT TOMBOL STIK", color = lit, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { key("L2", pressed.contains("L2")); key("L1", pressed.contains("L1")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { key("R1", pressed.contains("R1")); key("R2", pressed.contains("R2")) }
         }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                key("▲", pressed.contains("DPAD ATAS"))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { key("◀", pressed.contains("DPAD KIRI")); key("▶", pressed.contains("DPAD KANAN")) }
+                key("▼", pressed.contains("DPAD BAWAH"))
+            }
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { key("△", pressed.contains("TRIANGLE / Y")); key("○", pressed.contains("CIRCLE / B")) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { key("□", pressed.contains("SQUARE / X")); key("✕", pressed.contains("CROSS / A")) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            key("L3", pressed.contains("L3")); Spacer(Modifier.width(12.dp)); key("SHARE", pressed.contains("SHARE / SELECT"), true)
+            Spacer(Modifier.width(12.dp)); key("OPTIONS", pressed.contains("OPTIONS / START"), true); Spacer(Modifier.width(12.dp)); key("R3", pressed.contains("R3"))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { key("PS", pressed.contains("PS / HOME")) }
+        Text("Tombol menyala saat input terdeteksi", color = Muted, fontSize = 9.sp)
     }
 }
 
