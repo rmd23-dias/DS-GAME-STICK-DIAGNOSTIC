@@ -172,7 +172,8 @@ class MainActivity : ComponentActivity() {
                 val sourceMask: Int = device.sources
                 val isGamepad = (sourceMask and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
                 val isJoystick = (sourceMask and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
-                if (isGamepad || isJoystick) devices.add(device)
+                val isDpad = (sourceMask and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
+                if (isGamepad || isJoystick || isDpad) devices.add(device)
             }
         }
         if (devices.isNotEmpty()) {
@@ -274,6 +275,22 @@ class MainActivity : ComponentActivity() {
     private fun driftStatus(x: Float, y: Float, centerX: Float, centerY: Float): String {
         val offset = hypot(x - centerX, y - centerY)
         return "Drift mentah: ${fmt(offset)} • " + if (offset >= 0.03f) "pergeseran terdeteksi" else "stabil pada ambang 0,03"
+    }
+
+    private fun updateDpadDirection(label: String, active: Boolean) {
+        if (active) {
+            if (!pressedButtons.contains(label)) pressedButtons.add(label)
+            markButtonObserved(label)
+        } else {
+            pressedButtons.remove(label)
+        }
+    }
+
+    private fun updateDpadFromHat(x: Float, y: Float) {
+        updateDpadDirection("DPAD KIRI", x < -0.5f)
+        updateDpadDirection("DPAD KANAN", x > 0.5f)
+        updateDpadDirection("DPAD ATAS", y < -0.5f)
+        updateDpadDirection("DPAD BAWAH", y > 0.5f)
     }
 
     private fun markButtonObserved(label: String) {
@@ -412,9 +429,14 @@ class MainActivity : ComponentActivity() {
             lastInput = "Aktivitas touchpad/pointer"
             return true
         }
-        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD)) {
+        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_DPAD)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
+            // Beberapa stik KW mengirim D-pad sebagai hat axis, bukan KeyEvent.
+            updateDpadFromHat(
+                axis(event, MotionEvent.AXIS_HAT_X),
+                axis(event, MotionEvent.AXIS_HAT_Y)
+            )
             rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
             rawRightX = axisAny(event, MotionEvent.AXIS_RX, MotionEvent.AXIS_Z, MotionEvent.AXIS_RUDDER, MotionEvent.AXIS_WHEEL); rawRightY = axisAny(event, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ)
             leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
