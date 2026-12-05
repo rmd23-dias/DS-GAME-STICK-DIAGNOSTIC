@@ -107,7 +107,8 @@ class MainActivity : ComponentActivity() {
         centerRightY = calibrationPrefs.getFloat("centerRightY", 0f)
         deadzone = calibrationPrefs.getFloat("deadzone", 0.12f)
         if (calibrationPrefs.getBoolean("saved", false)) calibrationSavedStatus = "Profil kalibrasi tersimpan di aplikasi"
-        // Muat profil perangkat setelah preferensi lama dibaca agar tidak tertimpa saat aplikasi dibuka.
+        // Muat ulang profil stik aktif setelah preferensi lama dibaca agar tidak tertimpa saat aplikasi dibuka.
+        activeInputDevice?.let { loadControllerCalibration() }
         setContent {
             var page by remember { mutableStateOf("DASHBOARD") }
             val pageScrollState = rememberScrollState()
