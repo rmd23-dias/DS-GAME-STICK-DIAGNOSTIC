@@ -20,6 +20,7 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -113,16 +114,9 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column { Text("🎮 DS GAME", color = Color(0xFFB8C8FF), fontSize = 16.sp); Text("STICK DIAGNOSTIC", color = Color.White, fontSize = 21.sp); Text("Developed by DS GAME • RMD", color = Purple, fontSize = 10.sp) }
-                            Text(if (controllerStatus == "Belum ada stik terdeteksi") "● MENUNGGU" else "● TERHUBUNG", color = if (controllerStatus == "Belum ada stik terdeteksi") Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 10.sp)
-                        }
+                        DSBrandHeader(connected = controllerStatus != "Belum ada stik terdeteksi", deviceName = controllerName)
                         Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("DASHBOARD", "TES PS3", "TES PS4").forEach { item ->
-                                Button(onClick = { page = item }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 9.dp, horizontal = 3.dp), colors = ButtonDefaults.buttonColors(containerColor = if (page == item) Color(0xFF5945A8) else Panel)) { Text(item, fontSize = 10.sp, maxLines = 1) }
-                            }
-                        }
+                        DSNavigationBar(selected = page, onSelect = { page = it })
                         Spacer(Modifier.height(8.dp))
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
@@ -560,6 +554,59 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun DSBrandHeader(connected: Boolean, deviceName: String) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF101D3B)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF304A7B))) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).background(Color(0xFF173C67), RoundedCornerShape(15.dp)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text("DS", color = Color(0xFF5CEBFF), fontSize = 22.sp, letterSpacing = 1.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("DS GAME", color = Color.White, fontSize = 19.sp, letterSpacing = 1.sp)
+                    Text("STICK DIAGNOSTIC", color = Color(0xFF72DFFF), fontSize = 10.sp, letterSpacing = 1.4.sp)
+                    Text("Developed by DS GAME • RMD", color = Muted, fontSize = 9.sp)
+                }
+            }
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Surface(shape = RoundedCornerShape(30.dp), color = if (connected) Color(0xFF123E38) else Color(0xFF46391D)) {
+                    Text(if (connected) "● ONLINE" else "● STANDBY", Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        color = if (connected) Color(0xFF5CF2B2) else Color(0xFFFFD36B), fontSize = 9.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Text(if (connected) deviceName.take(18) else "MENUNGGU STIK", color = Muted, fontSize = 8.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DSNavigationBar(selected: String, onSelect: (String) -> Unit) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D152A)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF263858))) {
+        Row(Modifier.fillMaxWidth().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf("DASHBOARD", "TES PS3", "TES PS4").forEachIndexed { index, item ->
+                val active = selected == item
+                Surface(onClick = { onSelect(item) }, modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp), color = if (active) Color(0xFF194B78) else Color.Transparent,
+                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF37DFFF)) else null) {
+                    Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(listOf("⌂", "Ⅲ", "Ⅳ")[index], color = if (active) Color(0xFF67E8FF) else Muted, fontSize = 14.sp)
+                        Text(item, color = if (active) Color.White else Muted, fontSize = 9.sp, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun InfoCard(title: String, body: String) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
         Column(Modifier.padding(15.dp)) { Text(title, color = Purple, fontSize = 11.sp); Spacer(Modifier.height(6.dp)); Text(body, color = Color.White, fontSize = 14.sp) }
@@ -582,9 +629,13 @@ private fun AxisCard(title: String, value: Float, isTrigger: Boolean = false) {
  
 @Composable
 private fun NeonCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B3A))) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(title, color = Color(0xFFBDA7FF), fontSize = 13.sp)
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B32)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF28395F)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Box(Modifier.width(4.dp).height(18.dp).background(Color(0xFF27DFFF), RoundedCornerShape(4.dp)))
+                Spacer(Modifier.width(9.dp))
+                Text(title, color = Color(0xFFE0E8FF), fontSize = 12.sp, letterSpacing = 1.sp)
+            }
             content()
         }
     }
