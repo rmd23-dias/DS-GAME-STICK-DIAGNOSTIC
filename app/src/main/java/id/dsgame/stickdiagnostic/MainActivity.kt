@@ -472,7 +472,7 @@ class MainActivity : ComponentActivity() {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
-            rawRightX = axis(event, MotionEvent.AXIS_Z, MotionEvent.AXIS_RX); rawRightY = axis(event, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
+            rawRightX = axis(event, MotionEvent.AXIS_RX, MotionEvent.AXIS_Z); rawRightY = axis(event, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ)
             leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
             leftY = applyDeadzone(correctAxis(rawLeftY, centerLeftY), deadzone)
             rightX = applyDeadzone(correctAxis(rawRightX, centerRightX), deadzone)
