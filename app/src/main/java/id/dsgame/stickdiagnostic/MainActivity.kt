@@ -174,7 +174,11 @@ class MainActivity : ComponentActivity() {
     private fun refreshUsbStatus() {
         val manager = getSystemService(USB_SERVICE) as UsbManager
         val devices = manager.deviceList.values.toList()
-        usbStatus = if (devices.isEmpty()) "Tidak ada perangkat USB host yang terdeteksi. Jika stik tetap terbaca saat Bluetooth aktif, gunakan mode Bluetooth." else devices.joinToString("\n") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+        usbStatus = if (devices.isEmpty()) {
+            "USB data belum terdeteksi. Ini bukan bukti stik rusak atau tidak bisa dipakai. Untuk stik PS4 KW yang hanya terbaca melalui Bluetooth, lanjutkan pengujian lewat Bluetooth."
+        } else {
+            "Perangkat USB host terdeteksi (belum tentu gamepad): " + devices.joinToString("; ") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+        }
     }
 
     private fun refreshConnectedControllers() {
@@ -391,9 +395,31 @@ class MainActivity : ComponentActivity() {
     private fun fmt(value: Float): String = String.format(Locale.US, "%.2f", value)
     private fun isControllerEvent(event: KeyEvent): Boolean {
         val sources = event.source or (event.device?.sources ?: 0)
-        return (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) ||
+        val sourceMatch =
+            (sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) ||
             (sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) ||
             (sources and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD)
+        // Sebagian stik KW melaporkan tombol sebagai keyboard-like key event.
+        val knownPadKey = event.keyCode in setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+            KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START,
+            KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR,
+            KeyEvent.KEYCODE_BUTTON_MODE,
+            KeyEvent.KEYCODE_BUTTON_1, KeyEvent.KEYCODE_BUTTON_2,
+            KeyEvent.KEYCODE_BUTTON_3, KeyEvent.KEYCODE_BUTTON_4,
+            KeyEvent.KEYCODE_BUTTON_5, KeyEvent.KEYCODE_BUTTON_6,
+            KeyEvent.KEYCODE_BUTTON_7, KeyEvent.KEYCODE_BUTTON_8,
+            KeyEvent.KEYCODE_BUTTON_9, KeyEvent.KEYCODE_BUTTON_10,
+            KeyEvent.KEYCODE_BUTTON_11, KeyEvent.KEYCODE_BUTTON_12,
+            KeyEvent.KEYCODE_BUTTON_13, KeyEvent.KEYCODE_BUTTON_14,
+            KeyEvent.KEYCODE_BUTTON_15, KeyEvent.KEYCODE_BUTTON_16
+        )
+        return event.device != null && (sourceMatch || knownPadKey)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -401,7 +427,8 @@ class MainActivity : ComponentActivity() {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
-            if (!expectedButtons.contains(label) && !rawButtonEvents.contains("$label (kode $keyCode)")) { rawButtonEvents.add("$label (kode $keyCode)"); while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0) }
+            val rawEvent = "$label (kode $keyCode, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
+            if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) { rawButtonEvents.add(rawEvent); while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0) }
             lastInput = "Tombol ditekan: $label • keyCode $keyCode"; return true
         }
         return super.onKeyDown(keyCode, event)
