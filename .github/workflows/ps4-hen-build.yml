@@ -37,15 +37,16 @@ jobs:
           chmod +x "$TOOLCHAIN_ROOT"/bin/linux/* || true
           echo "TOOLCHAIN_ROOT=$TOOLCHAIN_ROOT" >> "$GITHUB_ENV"
 
-      - name: Stage required OpenOrbis runtime modules
+      - name: Stage official OpenOrbis SDL2 sample runtime files
         run: |
           mkdir -p sce_module sce_sys/about
-          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_module/libSceFios2.prx" sce_module/
-          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_module/libc.prx" sce_module/
-          cp "$TOOLCHAIN_ROOT/samples/piglet/sce_sys/about/right.sprx" sce_sys/about/
+          cp "$TOOLCHAIN_ROOT/samples/SDL2/sce_module/libSceFios2.prx" sce_module/
+          cp "$TOOLCHAIN_ROOT/samples/SDL2/sce_module/libc.prx" sce_module/
+          cp "$TOOLCHAIN_ROOT/samples/SDL2/sce_sys/about/right.prx" sce_sys/about/
           test -s sce_module/libSceFios2.prx
           test -s sce_module/libc.prx
-          test -s sce_sys/about/right.sprx
+          test -s sce_sys/about/right.prx
+          file sce_module/*.prx sce_sys/about/right.prx
 
       - name: Generate 24-bit PS4 icon
         run: |
@@ -74,7 +75,10 @@ jobs:
       - name: Verify package output
         run: |
           test -d dist
-          find dist -maxdepth 1 -type f -name '*.pkg' -print -quit | grep -q .
+          PKG="$(find dist -maxdepth 1 -type f -name '*.pkg' -print -quit)"
+          test -n "$PKG"
+          test -s "$PKG"
+          "$TOOLCHAIN_ROOT/bin/linux/PkgTool.Core" pkg_validate --verbose "$PKG"
 
       - uses: actions/upload-artifact@v4
         with:
