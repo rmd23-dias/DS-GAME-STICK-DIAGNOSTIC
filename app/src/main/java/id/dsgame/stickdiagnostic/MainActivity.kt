@@ -458,7 +458,16 @@ class MainActivity : ComponentActivity() {
         KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"; KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3";
         KeyEvent.KEYCODE_DPAD_UP -> "DPAD ATAS"; KeyEvent.KEYCODE_DPAD_DOWN -> "DPAD BAWAH";
         KeyEvent.KEYCODE_DPAD_LEFT -> "DPAD KIRI"; KeyEvent.KEYCODE_DPAD_RIGHT -> "DPAD KANAN";
-        KeyEvent.KEYCODE_BUTTON_MODE -> "PS / HOME"; else -> "KEY " + code
+        KeyEvent.KEYCODE_BUTTON_MODE -> "PS / HOME";
+        KeyEvent.KEYCODE_BUTTON_1 -> "BUTTON 1"; KeyEvent.KEYCODE_BUTTON_2 -> "BUTTON 2";
+        KeyEvent.KEYCODE_BUTTON_3 -> "BUTTON 3"; KeyEvent.KEYCODE_BUTTON_4 -> "BUTTON 4";
+        KeyEvent.KEYCODE_BUTTON_5 -> "BUTTON 5"; KeyEvent.KEYCODE_BUTTON_6 -> "BUTTON 6";
+        KeyEvent.KEYCODE_BUTTON_7 -> "BUTTON 7"; KeyEvent.KEYCODE_BUTTON_8 -> "BUTTON 8";
+        KeyEvent.KEYCODE_BUTTON_9 -> "BUTTON 9"; KeyEvent.KEYCODE_BUTTON_10 -> "BUTTON 10";
+        KeyEvent.KEYCODE_BUTTON_11 -> "BUTTON 11"; KeyEvent.KEYCODE_BUTTON_12 -> "BUTTON 12";
+        KeyEvent.KEYCODE_BUTTON_13 -> "BUTTON 13"; KeyEvent.KEYCODE_BUTTON_14 -> "BUTTON 14";
+        KeyEvent.KEYCODE_BUTTON_15 -> "BUTTON 15"; KeyEvent.KEYCODE_BUTTON_16 -> "BUTTON 16";
+        else -> "KEY " + code
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
