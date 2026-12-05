@@ -135,9 +135,10 @@ class MainActivity : ComponentActivity() {
                                     lastInput = lastInput
                                 )
                                 Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     DashboardModeCard("PLAYSTATION 3", "DualShock 3 & stik KW", Color(0xFF35D9FF), Modifier.weight(1f)) { page = "TES PS3" }
                                     DashboardModeCard("PLAYSTATION 4", "DualShock 4 & stik KW", Color(0xFFB69BFF), Modifier.weight(1f)) { page = "TES PS4" }
+                                    DashboardModeCard("PLAYSTATION 5", "DualSense & stik kompatibel", Color(0xFFFF668E), Modifier.weight(1f)) { page = "TES PS5" }
                                 }
                                 NeonCard("RINGKASAN DIAGNOSTIK") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -179,7 +180,17 @@ class MainActivity : ComponentActivity() {
                                     Text("QRIS merchant asli akan dipasang setelah gambar QRIS DS GAME tersedia dan diuji pindai.", color = Color(0xFFFFD36B), fontSize = 10.sp)
                                 }
                             } else {
-                                Text(if (page == "TES PS3") "PEMERIKSAAN DUALSHOCK 3 / STIK KW" else "PEMERIKSAAN DUALSHOCK 4 / STIK KW", color = Color(0xFF5CEBFF), fontSize = 14.sp)
+                                Text(when (page) {
+                                    "TES PS3" -> "PEMERIKSAAN DUALSHOCK 3 / STIK KW"
+                                    "TES PS4" -> "PEMERIKSAAN DUALSHOCK 4 / STIK KW"
+                                    else -> "PEMERIKSAAN DUALSENSE PS5"
+                                }, color = Color(0xFF5CEBFF), fontSize = 14.sp)
+                                if (page == "TES PS5") {
+                                    NeonCard("MODE PS5 • DUALSENSE") {
+                                        Text("Hubungkan DualSense melalui Bluetooth atau USB. Tes tombol, analog, drift, L2/R2, touchpad, dan getaran standar tersedia mengikuti data yang dikirim perangkat.", color = Color.White, fontSize = 11.sp)
+                                        Text("Catatan: adaptive trigger dan haptic feedback khusus PS5 belum dijanjikan terdeteksi oleh Android; hasilnya bergantung dukungan perangkat dan sistem.", color = Color(0xFFFFD36B), fontSize = 10.sp)
+                                    }
+                                }
                                 NeonCard("KONEKSI & TES TOMBOL") {
                                     Text(controllerName, color = Color.White); Text(controllerStatus, color = Muted, fontSize = 11.sp); Text("Input: $lastInput", color = Color.White, fontSize = 11.sp)
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
@@ -678,7 +689,7 @@ private fun DashboardModeCard(title: String, subtitle: String, accent: Color, mo
     ) {
         Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Text(if (title.contains("3")) "03" else "04", color = accent, fontSize = 14.sp)
+                Text(when { title.contains("3") -> "03"; title.contains("4") -> "04"; else -> "05" }, color = accent, fontSize = 14.sp)
             }
             Text(title, color = Color.White, fontSize = 12.sp, letterSpacing = 0.4.sp, maxLines = 1)
             Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 2)
@@ -721,15 +732,15 @@ private fun DSNavigationBar(selected: String, onSelect: (String) -> Unit) {
         colors = CardDefaults.cardColors(containerColor = Color(0xFF0D152A)),
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF263858))) {
         Row(Modifier.fillMaxWidth().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("DASHBOARD", "TES PS3", "TES PS4").forEachIndexed { index, item ->
+            listOf("DASHBOARD", "TES PS3", "TES PS4", "TES PS5").forEachIndexed { index, item ->
                 val active = selected == item
                 Surface(onClick = { onSelect(item) }, modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp), color = if (active) Color(0xFF194B78) else Color.Transparent,
                     border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF37DFFF)) else null) {
                     Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(listOf("⌂", "Ⅲ", "Ⅳ")[index], color = if (active) Color(0xFF67E8FF) else Muted, fontSize = 14.sp)
-                        Text(item, color = if (active) Color.White else Muted, fontSize = 9.sp, maxLines = 1)
+                        Text(listOf("⌂", "Ⅲ", "Ⅳ", "Ⅴ")[index], color = if (active) Color(0xFF67E8FF) else Muted, fontSize = 14.sp)
+                        Text(item, color = if (active) Color.White else Muted, fontSize = 8.sp, maxLines = 1)
                     }
                 }
             }
