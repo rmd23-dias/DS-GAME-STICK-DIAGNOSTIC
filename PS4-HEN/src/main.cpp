@@ -85,6 +85,14 @@ static void buttonBox(int x,int y,const char*label,uint32_t mask){
  rect(x,y,112,58,on?0:65,on?225:135,on?255:165,false);
  text(x+14,y+22,label,2,245,250,255);
 }
+static void triggerBox(int x,int y,const char*label,uint8_t raw){
+ const bool on=padConnected&&raw>0;
+ rect(x,y,112,58,on?0:5,on?105:28,on?210:58);
+ rect(x,y,112,58,40,145,255,false);
+ text(x+14,y+10,label,2,245,250,255);
+ rect(x+12,y+39,88,7,30,50,75);
+ if(padConnected)rect(x+12,y+39,static_cast<int>(88.0f*raw/255.0f),7,20,220,255);
+}
 static void bar(int x,int y,const char*label,uint8_t raw,bool available){
  text(x,y,label,2,210,230,245);rect(x,y+25,260,18,35,53,72);
  if(available){float v=raw/255.0f;rect(x,y+25,static_cast<int>(260*v),18,30,190,225);
@@ -119,8 +127,8 @@ static void draw(){
   drawStick(1018,420,57,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
   drawStick(1165,420,57,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
   panel(28,585,1222,48,"SHOULDER AND SYSTEM BUTTONS");
-  buttonBox(42,580,"L1",ORBIS_PAD_BUTTON_L1);buttonBox(160,580,"L2",0);
-  buttonBox(278,580,"R1",ORBIS_PAD_BUTTON_R1);buttonBox(396,580,"R2",0);
+  buttonBox(42,580,"L1",ORBIS_PAD_BUTTON_L1);triggerBox(160,580,"L2",padData.analogButtons.l2);
+  buttonBox(278,580,"R1",ORBIS_PAD_BUTTON_R1);triggerBox(396,580,"R2",padData.analogButtons.r2);
   buttonBox(514,580,"L3",ORBIS_PAD_BUTTON_L3);buttonBox(632,580,"R3",ORBIS_PAD_BUTTON_R3);
   buttonBox(750,580,"PS",ORBIS_PAD_BUTTON_PS);buttonBox(868,580,"SHARE",ORBIS_PAD_BUTTON_SHARE);
   buttonBox(986,580,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBox(1104,580,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
