@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
     private val leftSectors = mutableStateListOf<Int>()
     private val rightSectors = mutableStateListOf<Int>()
     private val pressedButtons = mutableStateListOf<String>()
+    private val observedButtons = mutableStateListOf<String>()
+    private val expectedButtons = listOf("CROSS / A", "CIRCLE / B", "SQUARE / X", "TRIANGLE / Y", "L1", "R1", "L2", "R2", "SHARE / SELECT", "OPTIONS / START", "L3", "R3", "DPAD ATAS", "DPAD BAWAH", "DPAD KIRI", "DPAD KANAN", "PS / HOME")
     private var reportHistory by mutableStateOf("")
     private var controllerCode by mutableStateOf("")
     private var repairNotes by mutableStateOf("")
@@ -79,6 +81,7 @@ class MainActivity : ComponentActivity() {
                         InfoCard("INPUT TERAKHIR", lastInput)
                         Text("TES TOMBOL", color = Color.White, fontSize = 16.sp)
                         InfoCard("TOMBOL YANG SEDANG DITEKAN", if (pressedButtons.isEmpty()) "Belum ada tombol ditekan" else pressedButtons.joinToString("  •  "))
+                        InfoCard("PROGRES TES TOMBOL", "${observedButtons.size}/${expectedButtons.size} tombol terdeteksi (${observedButtons.size * 100 / expectedButtons.size}%)\\nBelum diuji: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ").ifBlank { "Semua tombol utama sudah diuji" }}")
                         Text("TES ANALOG", color = Color.White, fontSize = 16.sp)
                         AxisCard("ANALOG KIRI X", leftX)
                         AxisCard("ANALOG KIRI Y", leftY)
@@ -99,7 +102,7 @@ class MainActivity : ComponentActivity() {
                         Text("TES TRIGGER", color = Color.White, fontSize = 16.sp)
                         AxisCard("L2 / LT", l2, true)
                         AxisCard("R2 / RT", r2, true)
-                        OutlinedButton(onClick = { rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f; leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; resetAnalogAnalysis(); pressedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
+                        OutlinedButton(onClick = { rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f; leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f; l2 = 0f; r2 = 0f; resetAnalogAnalysis(); pressedButtons.clear(); observedButtons.clear(); lastInput = "Nilai tes direset. Gerakkan stik untuk mulai lagi." }, modifier = Modifier.fillMaxWidth()) { Text("RESET NILAI TES") }
                         Text("DATA SERVIS", color = Color.White, fontSize = 16.sp)
                         OutlinedTextField(value = controllerCode, onValueChange = { controllerCode = it }, label = { Text("Kode / nama stik (contoh: DS4-001)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = repairNotes, onValueChange = { repairNotes = it }, label = { Text("Catatan pemeriksaan / perbaikan") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
@@ -244,7 +247,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
-            val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label)
+            val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); if (expectedButtons.contains(label) && !observedButtons.contains(label)) observedButtons.add(label)
             lastInput = "Tombol ditekan: " + label; return true
         }
         return super.onKeyDown(keyCode, event)
