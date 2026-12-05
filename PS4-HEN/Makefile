@@ -6,12 +6,13 @@ PROJDIR := src
 TOOLCHAIN := $(OO_PS4_TOOLCHAIN)
 INTDIR := build
 LIBS := -lc -lkernel -lc++ -lSceUserService -lSceVideoOut -lScePad -lSceSysmodule -lSDL2
-CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -O2 -I$(TOOLCHAIN)/include
+CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -O2 -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
 CXXFLAGS := $(CFLAGS) -std=c++17 -isystem $(TOOLCHAIN)/include/c++/v1
 LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
-CC := $(TOOLCHAIN)/bin/linux/clang
-CXX := $(TOOLCHAIN)/bin/linux/clang++
-LD := $(TOOLCHAIN)/bin/linux/ld.lld
+CC := clang
+CXX := clang++
+LD := ld.lld
+BIN := $(TOOLCHAIN)/bin/linux
 
 all: eboot.bin
 
@@ -23,7 +24,7 @@ $(INTDIR)/main.o: $(PROJDIR)/main.cpp | $(INTDIR)
 
 eboot.bin: $(INTDIR)/main.o
 	$(LD) $^ -o $(INTDIR)/app.elf $(LDFLAGS)
-	$(TOOLCHAIN)/bin/linux/create-fself -in=$(INTDIR)/app.elf -out=$(INTDIR)/app.oelf --eboot eboot.bin --paid 0x3800000000000011
+	$(BIN)/create-fself -in=$(INTDIR)/app.elf -out=$(INTDIR)/app.oelf --eboot eboot.bin --paid 0x3800000000000011
 
 clean:
 	rm -rf $(INTDIR) eboot.bin
