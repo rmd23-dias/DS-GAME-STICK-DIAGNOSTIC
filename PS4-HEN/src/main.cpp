@@ -69,7 +69,7 @@ static void drawStick(int cx,int cy,int radius,uint8_t rawX,uint8_t rawY,const c
   int nx=cx+static_cast<int>(std::cos(a)*radius),ny=cy+static_cast<int>(std::sin(a)*radius);
   SDL_RenderDrawLine(renderer,lx,ly,nx,ny);lx=nx;ly=ny;}
  color(52,72,92);SDL_RenderDrawLine(renderer,cx-radius,cy,cx+radius,cy);SDL_RenderDrawLine(renderer,cx,cy-radius,cx,cy+radius);
- const float x=axis(rawX),y=axis(rawY),mag=static_cast<float>(std::sqrt(x*x+y*y));trackSweep(x,y,sectors,maxRadius);
+ const float x=padConnected?axis(rawX):0.0f,y=padConnected?axis(rawY):0.0f,mag=static_cast<float>(std::sqrt(x*x+y*y));if(padConnected)trackSweep(x,y,sectors,maxRadius);
  color(30,130,160);SDL_Rect dz{cx-static_cast<int>(radius*DZ),cy-static_cast<int>(radius*DZ),static_cast<int>(2*radius*DZ),static_cast<int>(2*radius*DZ)};SDL_RenderDrawRect(renderer,&dz);
  const float shown=mag<=DZ?0.0f:(mag-DZ)/(1.0f-DZ);
  SDL_Rect dot{static_cast<int>(cx+x*radius*shown)-8,static_cast<int>(cy+y*radius*shown)-8,16,16};
@@ -80,8 +80,42 @@ static void drawStick(int cx,int cy,int radius,uint8_t rawX,uint8_t rawY,const c
 }
 static bool pressed(uint32_t mask){return padConnected&&(padData.buttons&mask)!=0;}
 static void buttonBox(int x,int y,const char*label,uint32_t mask){
- const bool on=pressed(mask);rect(x,y,112,52,on?18:35,on?150:52,on?190:72);
- rect(x,y,112,52,65,135,165,false);text(x+12,y+20,label,2,245,250,255);
+ const bool on=pressed(mask);
+ rect(x,y,112,58,on?0:5,on?105:28,on?210:58);
+ rect(x,y,112,58,on?0:65,on?225:135,on?255:165,false);
+ text(x+14,y+13,label,2,245,250,255);
+ text(x+14,y+42,on?"PRESSED":"RELEASED",1,on?120:145,on?245:165,on?255:190);
+}
+static void triggerBox(int x,int y,const char*label,uint8_t raw){
+ const bool on=padConnected&&raw>0;
+ rect(x,y,112,58,on?0:5,on?105:28,on?210:58);
+ rect(x,y,112,58,40,145,255,false);
+ text(x+14,y+10,label,2,245,250,255);
+ rect(x+12,y+39,88,7,30,50,75);
+ if(padConnected)rect(x+12,y+39,static_cast<int>(88.0f*raw/255.0f),7,20,220,255);
+ char value[16];std::snprintf(value,sizeof(value),"%u%%",static_cast<unsigned>(raw)*100u/255u);text(x+76,y+9,value,1,130,225,255);
+}
+static void buttonBoxCompact(int x,int y,const char*label,uint32_t mask){
+ const bool on=pressed(mask);
+ rect(x,y,112,46,on?0:5,on?105:28,on?210:58);
+ rect(x,y,112,46,on?0:65,on?225:135,on?255:165,false);
+ text(x+14,y+18,label,2,245,250,255);
+ text(x+76,y+19,on?"ON":"OFF",1,on?120:145,on?245:165,on?255:190);
+}
+static void triggerBoxCompact(int x,int y,const char*label,uint8_t raw){
+ const bool on=padConnected&&raw>0;
+ rect(x,y,112,46,on?0:5,on?105:28,on?210:58);
+ rect(x,y,112,46,40,145,255,false);
+ text(x+14,y+5,label,2,245,250,255);
+ rect(x+12,y+32,88,6,30,50,75);
+ if(padConnected)rect(x+12,y+32,static_cast<int>(88.0f*raw/255.0f),6,20,220,255);
+ char value[16];std::snprintf(value,sizeof(value),"%u%%",static_cast<unsigned>(raw)*100u/255u);text(x+76,y+6,value,1,130,225,255);
+}
+static void unavailableBoxCompact(int x,int y,const char*label){
+ rect(x,y,112,46,28,34,48);
+ rect(x,y,112,46,75,85,100,false);
+ text(x+14,y+8,label,2,150,165,180);
+ text(x+14,y+29,"N/A",1,150,165,180);
 }
 static void bar(int x,int y,const char*label,uint8_t raw,bool available){
  text(x,y,label,2,210,230,245);rect(x,y+25,260,18,35,53,72);
@@ -90,23 +124,40 @@ static void bar(int x,int y,const char*label,uint8_t raw,bool available){
  }else{text(x+278,y+28,"N/A",1,255,190,120);}
 }
 static void draw(){
- color(7,13,25);SDL_RenderClear(renderer);text(42,28,"DS GAME",4,55,205,255);
- text(42,76,"PS4 HEN CONTROLLER TESTER",2,225,240,255);
- text(900,38,padConnected?"CONTROLLER CONNECTED":"WAITING FOR CONTROLLER",2,padConnected?80:255,padConnected?230:180,130);
- char diag[112];std::snprintf(diag,sizeof(diag),"USER %d  OPEN %d  READ %d  PAD %u",userId,lastPadOpenResult,lastPadReadResult,static_cast<unsigned>(padData.connected));text(760,82,diag,1,150,185,210);
+ color(4,8,22);SDL_RenderClear(renderer);
+ rect(0,0,W,118,8,18,48);rect(0,0,W,118,0,120,255,false);
+ text(38,24,"DS GAME",5,45,195,255);
+ text(40,82,"PS4 HEN CONTROLLER TESTER",2,235,245,255);
+ text(500,82,"CREDIT: DS GAME - RMD",1,130,210,235);
+ rect(760,24,390,70,padConnected?0:65,padConnected?55:38,padConnected?18:48);
+ rect(760,24,390,70,padConnected?0:75,padConnected?230:70,padConnected?30:90,false);
+ text(790,43,padConnected?"CONTROLLER CONNECTED":"WAITING FOR CONTROLLER",2,padConnected?90:255,padConnected?255:190,140);
+ text(790,73,padConnected?"1 / 1 WIRELESS":"CONNECT CONTROLLER",1,220,240,255);
  const char*tabs[]={"BUTTON TEST","ANALOG TEST","L2 R2 TEST","TOUCHPAD","VIBRATION"};
- for(int i=0;i<5;++i){int x=42+i*238;rect(x,125,220,48,page==i?25:18,page==i?110:42,page==i?145:62);text(x+16,143,tabs[i],1,245,250,255);}
+ for(int i=0;i<5;++i){int x=22+i*248;rect(x,132,232,58,i==page?0:10,i==page?95:28,i==page?180:60);rect(x,132,232,58,20,145,255,false);text(x+22,155,tabs[i],2,245,250,255);}
  if(page==0){
-  panel(42,205,1196,450,"BUTTON INPUT");
-  buttonBox(160,290,"CROSS",ORBIS_PAD_BUTTON_CROSS);buttonBox(290,290,"CIRCLE",ORBIS_PAD_BUTTON_CIRCLE);
-  buttonBox(420,290,"SQUARE",ORBIS_PAD_BUTTON_SQUARE);buttonBox(550,290,"TRIANGLE",ORBIS_PAD_BUTTON_TRIANGLE);
-  buttonBox(160,380,"L1",ORBIS_PAD_BUTTON_L1);buttonBox(290,380,"R1",ORBIS_PAD_BUTTON_R1);
-  buttonBox(420,380,"L3",ORBIS_PAD_BUTTON_L3);buttonBox(550,380,"R3",ORBIS_PAD_BUTTON_R3);
-  buttonBox(680,290,"UP",ORBIS_PAD_BUTTON_UP);buttonBox(810,290,"DOWN",ORBIS_PAD_BUTTON_DOWN);
-  buttonBox(680,380,"LEFT",ORBIS_PAD_BUTTON_LEFT);buttonBox(810,380,"RIGHT",ORBIS_PAD_BUTTON_RIGHT);
-  buttonBox(940,290,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBox(1070,290,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
-  text(160,500,"LIVE INPUT FROM NATIVE PS4 PAD API",2,160,205,225);
-  char stats[96];std::snprintf(stats,sizeof(stats),"READ OK %u  READ FAIL %u",padReadOkCount,padReadFailCount);text(160,540,stats,1,160,205,225);
+  rect(18,205,1244,440,5,13,34);rect(18,205,1244,440,0,145,255,false);
+  rect(18,205,460,48,0,100,220);text(42,222,"CONTROLLER BUTTON INPUT",2,255,255,255);
+  panel(28,265,630,310,"FACE BUTTONS");
+  buttonBox(50,330,"CROSS",ORBIS_PAD_BUTTON_CROSS);
+  buttonBox(195,330,"CIRCLE",ORBIS_PAD_BUTTON_CIRCLE);
+  buttonBox(340,330,"SQUARE",ORBIS_PAD_BUTTON_SQUARE);
+  buttonBox(485,330,"TRIANGLE",ORBIS_PAD_BUTTON_TRIANGLE);
+  panel(675,265,245,310,"D PAD");
+  buttonBox(742,322,"UP",ORBIS_PAD_BUTTON_UP);
+  buttonBox(690,400,"LEFT",ORBIS_PAD_BUTTON_LEFT);
+  buttonBox(795,400,"RIGHT",ORBIS_PAD_BUTTON_RIGHT);
+  buttonBox(742,478,"DOWN",ORBIS_PAD_BUTTON_DOWN);
+  panel(938,265,312,310,"ANALOG STICK");
+  drawStick(1018,420,57,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
+  drawStick(1165,420,57,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
+  rect(28,578,1222,80,20,32,52);rect(28,578,1222,80,36,104,150,false);
+  text(46,584,"SHOULDER AND SYSTEM BUTTONS",2,80,220,255);
+  buttonBoxCompact(42,606,"L1",ORBIS_PAD_BUTTON_L1);triggerBoxCompact(160,606,"L2",padData.analogButtons.l2);
+  buttonBoxCompact(278,606,"R1",ORBIS_PAD_BUTTON_R1);triggerBoxCompact(396,606,"R2",padData.analogButtons.r2);
+  buttonBoxCompact(514,606,"L3",ORBIS_PAD_BUTTON_L3);buttonBoxCompact(632,606,"R3",ORBIS_PAD_BUTTON_R3);
+  unavailableBoxCompact(750,606,"PS");unavailableBoxCompact(868,606,"SHARE");
+  buttonBoxCompact(986,606,"OPTIONS",ORBIS_PAD_BUTTON_OPTIONS);buttonBoxCompact(1104,606,"TOUCH",ORBIS_PAD_BUTTON_TOUCH_PAD);
  }else if(page==1){
   drawStick(345,390,125,padData.leftStick.x,padData.leftStick.y,"LEFT STICK",leftSectors,leftMaxRadius);
   drawStick(930,390,125,padData.rightStick.x,padData.rightStick.y,"RIGHT STICK",rightSectors,rightMaxRadius);
@@ -132,7 +183,11 @@ static void draw(){
   text(160,390,"VIBRATION SUPPORT DEPENDS ON CONTROLLER AND SYSTEM",1,160,205,225);
   text(160,470,rumbleActive?"VIBRATION ACTIVE":"READY",2,rumbleActive?80:150,rumbleActive?230:210,230);
  }
- text(42,680,"DEVELOPED BY DS GAME  |  CREATED BY RMD",1,105,145,175);SDL_RenderPresent(renderer);
+ rect(18,660,1244,45,0,30,80);rect(18,660,1244,45,0,145,255,false);
+ char stats[100];std::snprintf(stats,sizeof(stats),"READ OK %u  READ FAIL %u  PAD %u",padReadOkCount,padReadFailCount,padConnected?1:0);
+ text(38,677,stats,2,215,235,255);
+ text(820,677,padConnected?"ALL BUTTONS READY":"WAITING FOR PAD",2,padConnected?70:255,padConnected?255:185,120);
+ SDL_RenderPresent(renderer);
 }
 static void startRumble(){
  if(!padConnected)return;OrbisPadVibeParam v{};v.lgMotor=0x60;v.smMotor=0x60;

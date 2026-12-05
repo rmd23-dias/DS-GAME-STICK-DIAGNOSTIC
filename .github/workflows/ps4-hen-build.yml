@@ -1,8 +1,9 @@
 name: PS4 HEN PKG build
+# Rebuild the neon UI branch after SDK compatibility updates
 
 on:
   push:
-    branches: [ps4-hen-controller-tester]
+    branches: [ps4-hen-controller-tester, ps4-hen-neon-ui-redesign]
     paths:
       - "PS4-HEN/**"
       - ".github/workflows/ps4-hen-build.yml"
