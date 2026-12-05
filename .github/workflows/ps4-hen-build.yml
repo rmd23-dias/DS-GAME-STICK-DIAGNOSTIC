@@ -1,0 +1,75 @@
+name: PS4 HEN PKG build
+
+on:
+  push:
+    branches: [ps4-hen-controller-tester]
+    paths:
+      - "PS4-HEN/**"
+      - ".github/workflows/ps4-hen-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: PS4-HEN
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libicu-dev python3-pil
+      - name: Install OpenOrbis toolchain
+        run: |
+          curl -L --fail https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz -o /tmp/openorbis.tar.gz
+          mkdir -p "$RUNNER_TEMP/openorbis"
+          tar -xzf /tmp/openorbis.tar.gz -C "$RUNNER_TEMP/openorbis"
+          echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/openorbis" >> "$GITHUB_ENV"
+          find "$RUNNER_TEMP/openorbis" -maxdepth 3 -type f -name clang -o -name PkgTool.Core
+      - name: Generate package icon
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          im = Image.new("RGB", (512, 512), (7, 13, 25))
+          d = ImageDraw.Draw(im)
+          d.rounded_rectangle((28, 28, 484, 484), radius=72, outline=(35, 190, 245), width=12)
+          d.rounded_rectangle((92, 190, 420, 330), radius=42, fill=(17, 42, 65), outline=(70, 220, 255), width=10)
+          d.rectangle((145, 235, 205, 255), fill=(75, 220, 255))
+          d.rectangle((165, 215, 185, 275), fill=(75, 220, 255))
+          d.ellipse((315, 220, 355, 260), outline=(255, 75, 125), width=10)
+          d.ellipse((365, 260, 405, 300), outline=(75, 220, 255), width=10)
+          try:
+              f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 42)
+              small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
+          except OSError:
+              f = small = ImageFont.load_default()
+          d.text((110, 90), "DS GAME", font=f, fill=(225, 245, 255))
+          d.text((118, 365), "PS4 CONTROLLER TEST", font=small, fill=(80, 210, 245))
+          im.save("sce_sys/icon0.png", format="PNG", optimize=True)
+          PY
+      - name: Compile native app
+        run: |
+          make
+      - name: Create SFO and PKG
+        run: |
+          mkdir -p sce_sys/about
+          TOOLBIN="$OO_PS4_TOOLCHAIN/bin/linux"
+          "$TOOLBIN/PkgTool.Core" sfo_new sce_sys/param.sfo
+          set_entry() { "$TOOLBIN/PkgTool.Core" sfo_setentry sce_sys/param.sfo "$1" --type "$2" --maxsize "$3" --value "$4"; }
+          set_entry APP_TYPE Integer 4 1
+          set_entry APP_VER Utf8 8 "1.00"
+          set_entry CATEGORY Utf8 4 "gd"
+          set_entry CONTENT_ID Utf8 48 "IV0000-DSGM00001_00-DSGAMEPADTEST0001"
+          set_entry DOWNLOAD_DATA_SIZE Integer 4 0
+          set_entry SYSTEM_VER Integer 4 0
+          set_entry TITLE Utf8 128 "DS GAME PS4 HEN Controller Tester"
+          set_entry TITLE_ID Utf8 12 "DSGM00001"
+          set_entry VERSION Utf8 8 "1.00"
+          "$TOOLBIN/create-gp4" -out pkg.gp4 --content-id="IV0000-DSGM00001_00-DSGAMEPADTEST0001" --files "eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+          "$TOOLBIN/PkgTool.Core" pkg_build pkg.gp4 .
+          mkdir -p ../dist
+          find . -maxdepth 1 -name "*.pkg" -exec cp {} ../dist/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DS-GAME-PS4-HEN-PKG
+          path: PS4-HEN/dist/*.pkg
+          if-no-files-found: error
