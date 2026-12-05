@@ -128,6 +128,7 @@ static void draw(){
  rect(0,0,W,118,8,18,48);rect(0,0,W,118,0,120,255,false);
  text(38,24,"DS GAME",5,45,195,255);
  text(40,82,"PS4 HEN CONTROLLER TESTER",2,235,245,255);
+ text(500,82,"CREDIT: DS GAME - RMD",1,130,210,235);
  rect(760,24,390,70,padConnected?0:65,padConnected?55:38,padConnected?18:48);
  rect(760,24,390,70,padConnected?0:75,padConnected?230:70,padConnected?30:90,false);
  text(790,43,padConnected?"CONTROLLER CONNECTED":"WAITING FOR CONTROLLER",2,padConnected?90:255,padConnected?255:190,140);
