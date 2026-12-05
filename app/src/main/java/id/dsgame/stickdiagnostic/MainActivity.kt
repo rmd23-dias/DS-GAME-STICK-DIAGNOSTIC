@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
     private var rightY by mutableFloatStateOf(0f)
     private var l2 by mutableFloatStateOf(0f)
     private var r2 by mutableFloatStateOf(0f)
+    private var l2Peak by mutableFloatStateOf(0f)
+    private var r2Peak by mutableFloatStateOf(0f)
     private var rawLeftX = 0f
     private var rawLeftY = 0f
     private var rawRightX = 0f
@@ -136,7 +138,18 @@ class MainActivity : ComponentActivity() {
                                     NeonCard("ANALOG KIRI", Modifier.weight(1f)) { AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY)); Text(driftStatus(rawLeftX, rawLeftY, centerLeftX, centerLeftY), color = if (hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY) >= 0.03f) Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 9.sp); AxisCard("X", leftX); AxisCard("Y", leftY); Text("Sapuan 360°: ${leftSectors.size}/36", color = Muted, fontSize = 10.sp) }
                                     NeonCard("ANALOG KANAN", Modifier.weight(1f)) { AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY)); Text(driftStatus(rawRightX, rawRightY, centerRightX, centerRightY), color = if (hypot(rawRightX-centerRightX, rawRightY-centerRightY) >= 0.03f) Color(0xFFFFD34E) else Color(0xFF45F36B), fontSize = 9.sp); AxisCard("X", rightX); AxisCard("Y", rightY); Text("Sapuan 360°: ${rightSectors.size}/36", color = Muted, fontSize = 10.sp) }
                                 }
-                                NeonCard("TRIGGER, TOUCHPAD & GETARAN") { AxisCard("L2", l2, true); AxisCard("R2", r2, true); Text("Touchpad: $touchpadStatus • $touchpadPosition", color = Muted, fontSize = 10.sp); Text("Getaran: $vibrationStatus", color = Color.White, fontSize = 11.sp); Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN") }; Text(diagnosisSummary(), color = Color.White, fontSize = 11.sp) }
+                                NeonCard("TES TEKANAN L2 / R2, TOUCHPAD & GETARAN") {
+                                    AxisCard("L2 • TEKANAN", l2, true)
+                                    Text("Puncak L2: ${(l2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                    AxisCard("R2 • TEKANAN", r2, true)
+                                    Text("Puncak R2: ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                    OutlinedButton(onClick = { l2Peak = 0f; r2Peak = 0f }, modifier = Modifier.fillMaxWidth()) { Text("RESET PUNCAK TEKANAN") }
+                                    Text("Angka tekanan tersedia jika stik mengirim data analog. Jika hanya ON/OFF, aplikasi hanya dapat mendeteksi tekan/lepas.", color = Muted, fontSize = 10.sp)
+                                    Text("Touchpad: $touchpadStatus • $touchpadPosition", color = Muted, fontSize = 10.sp)
+                                    Text("Getaran: $vibrationStatus", color = Color.White, fontSize = 11.sp)
+                                    Button(onClick = { testControllerVibration() }, modifier = Modifier.fillMaxWidth()) { Text("UJI GETARAN") }
+                                    Text(diagnosisSummary(), color = Color.White, fontSize = 11.sp)
+                                }
                                 NeonCard("KALIBRASI & LAPORAN") {
                                     Text(calibrationStatus, color = Color.White, fontSize = 11.sp); Text(calibrationSavedStatus, color = Muted, fontSize = 10.sp)
                                     Text("Deadzone aplikasi: ${(deadzone * 100).toInt()}%", color = Muted); Slider(value = deadzone, onValueChange = { deadzone = it }, valueRange = 0f..0.35f)
@@ -446,6 +459,7 @@ class MainActivity : ComponentActivity() {
             recordAnalog(leftX, leftY, leftSectors, true)
             recordAnalog(rightX, rightY, rightSectors, false)
             l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
+            l2Peak = maxOf(l2Peak, l2); r2Peak = maxOf(r2Peak, r2)
             if (l2 > 0.2f) { markButtonObserved("L2"); if (!pressedButtons.contains("L2")) pressedButtons.add("L2") } else pressedButtons.remove("L2")
             if (r2 > 0.2f) { markButtonObserved("R2"); if (!pressedButtons.contains("R2")) pressedButtons.add("R2") } else pressedButtons.remove("R2")
             lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
@@ -496,7 +510,7 @@ private fun InfoCard(title: String, body: String) {
 
 @Composable
 private fun AxisCard(title: String, value: Float, isTrigger: Boolean = false) {
-    val shown = String.format(Locale.US, "%.2f", value)
+    val shown = if (isTrigger) "${(value.coerceIn(0f, 1f) * 100).toInt()}%" else String.format(Locale.US, "%.2f", value)
     val progress = if (isTrigger) value.coerceIn(0f, 1f) else ((value + 1f) / 2f).coerceIn(0f, 1f)
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
