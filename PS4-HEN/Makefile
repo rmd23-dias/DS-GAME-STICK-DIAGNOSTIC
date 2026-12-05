@@ -23,6 +23,9 @@ check-toolchain:
 	@test -x "$(BIN)/create-fself" || (echo "create-fself not found in $(BIN)"; exit 1)
 	@test -x "$(BIN)/create-gp4" || (echo "create-gp4 not found in $(BIN)"; exit 1)
 	@test -x "$(BIN)/PkgTool.Core" || (echo "PkgTool.Core not found in $(BIN)"; exit 1)
+	@test -s "sce_module/libSceFios2.prx" || (echo "Missing libSceFios2.prx runtime module"; exit 1)
+	@test -s "sce_module/libc.prx" || (echo "Missing libc.prx runtime module"; exit 1)
+	@test -s "sce_sys/about/right.sprx" || (echo "Missing right.sprx package module"; exit 1)
 
 $(INTDIR):
 	mkdir -p $(INTDIR)
@@ -48,7 +51,7 @@ sce_sys/param.sfo: Makefile
 	$(BIN)/PkgTool.Core sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(BIN)/PkgTool.Core sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png
+pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/libSceFios2.prx sce_module/libc.prx sce_sys/about/right.sprx
 	$(BIN)/create-gp4 -out $@ --content-id=$(CONTENT_ID) --files "$^"
 
 pkg: pkg.gp4
