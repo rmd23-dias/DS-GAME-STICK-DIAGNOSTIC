@@ -14,6 +14,9 @@ static bool running = true;
 static bool rumbleActive = false;
 static Uint32 rumbleUntil = 0;
 static int page = 0;
+static bool leftSectors[36] = {};
+static bool rightSectors[36] = {};
+static float leftMaxRadius = 0.0f, rightMaxRadius = 0.0f;
 
 static void color(Uint8 r, Uint8 g, Uint8 b, Uint8 a=255) { SDL_SetRenderDrawColor(renderer,r,g,b,a); }
 static void rect(int x,int y,int w,int h, Uint8 r,Uint8 g,Uint8 b, bool fill=true) {
@@ -60,17 +63,42 @@ static float axis(SDL_GameControllerAxis a) {
     if(!pad) return 0.0f;
     return std::max(-1.0f, std::min(1.0f, SDL_GameControllerGetAxis(pad,a)/32767.0f));
 }
-static void stick(int cx,int cy,int radius, SDL_GameControllerAxis ax, SDL_GameControllerAxis ay, const char* title) {
+static void trackSweep(float x, float y, bool sectors[36], float& maxRadius) {
+    const float mag = std::min(1.0f, std::sqrt(x*x + y*y));
+    maxRadius = std::max(maxRadius, mag);
+    if (mag > DZ) {
+        float angle = std::atan2(y, x);
+        if (angle < 0.0f) angle += 6.28318530718f;
+        int sector = (int)(angle * (36.0f / 6.28318530718f));
+        if (sector < 0) sector = 0;
+        if (sector > 35) sector = 35;
+        sectors[sector] = true;
+    }
+}
+static int sectorCount(const bool sectors[36]) {
+    int count = 0;
+    for (int i=0;i<36;++i) if (sectors[i]) ++count;
+    return count;
+}
+static void stick(int cx,int cy,int radius, SDL_GameControllerAxis ax, SDL_GameControllerAxis ay, const char* title, bool sectors[36], float& maxRadius) {
     panel(cx-radius-34,cy-radius-52,2*radius+68,2*radius+110,title);
-    color(70,95,120); SDL_Rect circle{cx-radius,cy-radius,radius*2,radius*2}; SDL_RenderDrawRect(renderer,&circle);
+    color(70,95,120);
+    int lastX=cx+radius, lastY=cy;
+    for(int i=1;i<=96;++i) {
+      float a=i*6.28318530718f/96.0f;
+      int nx=cx+(int)(std::cos(a)*radius), ny=cy+(int)(std::sin(a)*radius);
+      SDL_RenderDrawLine(renderer,lastX,lastY,nx,ny); lastX=nx; lastY=ny;
+    }
     color(52,72,92); SDL_RenderDrawLine(renderer,cx-radius,cy,cx+radius,cy); SDL_RenderDrawLine(renderer,cx,cy-radius,cx,cy+radius);
-    float x=axis(ax), y=axis(ay); float mag=std::sqrt(x*x+y*y);
+    float x=axis(ax), y=axis(ay); float mag=std::sqrt(x*x+y*y); trackSweep(x,y,sectors,maxRadius);
     color(30,130,160); SDL_Rect dz{cx-(int)(radius*DZ),cy-(int)(radius*DZ),(int)(2*radius*DZ),(int)(2*radius*DZ)}; SDL_RenderDrawRect(renderer,&dz);
     float shown=mag<=DZ?0.0f:(mag-DZ)/(1.0f-DZ);
     float px=cx+x*radius*shown, py=cy+y*radius*shown;
     color(30,220,255); SDL_Rect dot{(int)px-8,(int)py-8,16,16}; SDL_RenderFillRect(renderer,&dot);
-    char buf[80]; std::snprintf(buf,sizeof(buf),"X %+.2f  Y %+.2f",x,y); text(cx-radius,cy+radius+20,buf,1,220,235,245);
-    std::snprintf(buf,sizeof(buf),"RAW %s",mag>=DRIFT?"MOVE":"CENTER"); text(cx-radius,cy-radius-34,buf,1,mag>=DRIFT?255:110,mag>=DRIFT?190:220,220);
+    char buf[96]; std::snprintf(buf,sizeof(buf),"X %+.2f  Y %+.2f",x,y); text(cx-radius,cy+radius+20,buf,1,220,235,245);
+    std::snprintf(buf,sizeof(buf),"DRIFT %s  R %.2f",mag>=DRIFT?"YES":"NO",mag); text(cx-radius,cy-radius-34,buf,1,mag>=DRIFT?255:110,mag>=DRIFT?190:220,220);
+    std::snprintf(buf,sizeof(buf),"SWEEP %d/36  MAX %.0f%%",sectorCount(sectors),(int)(maxRadius*100.0f));
+    text(cx-radius,cy+radius+36,buf,1,120,220,245);
 }
 static void buttonBox(int x,int y,const char* label, SDL_GameControllerButton b) {
     bool on=pad&&SDL_GameControllerGetButton(pad,b);
@@ -106,9 +134,9 @@ static void draw() {
       buttonBox(940,380,"PS",SDL_CONTROLLER_BUTTON_GUIDE);
       text(160,500,"PRESS EACH BUTTON TO CHECK THE LIVE RESPONSE",2,160,205,225);
     } else if(page==1) {
-      stick(345,410,125,SDL_CONTROLLER_AXIS_LEFTX,SDL_CONTROLLER_AXIS_LEFTY,"LEFT STICK");
-      stick(930,410,125,SDL_CONTROLLER_AXIS_RIGHTX,SDL_CONTROLLER_AXIS_RIGHTY,"RIGHT STICK");
-      text(430,625,"DOT SHOWS DEADZONE-ADJUSTED POSITION; RAW VALUES SHOW CENTER DRIFT",1,170,210,230);
+      stick(345,390,125,SDL_CONTROLLER_AXIS_LEFTX,SDL_CONTROLLER_AXIS_LEFTY,"LEFT STICK",leftSectors,leftMaxRadius);
+      stick(930,390,125,SDL_CONTROLLER_AXIS_RIGHTX,SDL_CONTROLLER_AXIS_RIGHTY,"RIGHT STICK",rightSectors,rightMaxRadius);
+      text(420,650,"SWEEP COUNTS REAL INPUT DIRECTIONS ONLY - PRESS R TO RESET",1,170,210,230);
     } else if(page==2) {
       panel(90,230,1100,370,"TRIGGER INPUT");
       bar(180,340,"L2",SDL_CONTROLLER_AXIS_TRIGGERLEFT); bar(180,440,"R2",SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
@@ -143,6 +171,7 @@ int main(int argc,char** argv) {
         if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad) { SDL_GameControllerClose(pad); pad=nullptr; }
         if(e.type==SDL_KEYDOWN) {
           if(e.key.keysym.sym==SDLK_ESCAPE) running=false;
+          if(e.key.keysym.sym==SDLK_r&&page==1) { std::fill(leftSectors,leftSectors+36,false); std::fill(rightSectors,rightSectors+36,false); leftMaxRadius=rightMaxRadius=0.0f; }
           if(e.key.keysym.sym>=SDLK_1&&e.key.keysym.sym<=SDLK_5) page=e.key.keysym.sym-SDLK_1;
           if(e.key.keysym.sym==SDLK_x&&pad&&page==4) {
             if(SDL_GameControllerRumble(pad,0x6000,0x6000,700)==0){rumbleActive=true;rumbleUntil=SDL_GetTicks()+700;}
