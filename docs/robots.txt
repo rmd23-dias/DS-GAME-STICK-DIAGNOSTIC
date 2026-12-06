@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://ds-game-store-web.dsgamestoreworkersdev.workers.dev/sitemap.xml
+Sitemap: https://ds-game-store-web.dsgamestoreworkersdev.workers.dev/sitemap.txt
