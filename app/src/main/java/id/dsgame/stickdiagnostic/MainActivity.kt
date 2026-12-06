@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else controllerStatus, color = Color.White, fontSize = 11.sp)
                                 }
-                                NeonCard("STATUS TOMBOL • \${observedButtons.size}/\${expectedButtons.size} TERUJI") {
+                                NeonCard("STATUS TOMBOL • ${observedButtons.size}/${expectedButtons.size} TERUJI") {
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text("Tombol menyala saat input terdeteksi • Input terakhir: $lastInput", color = Muted, fontSize = 9.sp)
                                     Button(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) {
@@ -173,17 +173,17 @@ class MainActivity : ComponentActivity() {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     NeonCard("ANALOG KIRI", Modifier.weight(1f)) {
                                         AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY))
-                                        Text("X \${fmt(leftX)}  •  Y \${fmt(leftY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                        Text("X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
                                     }
                                     NeonCard("ANALOG KANAN", Modifier.weight(1f)) {
                                         AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY))
-                                        Text("X \${fmt(rightX)}  •  Y \${fmt(rightY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                        Text("X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
                                     }
                                 }
                                 NeonCard("TEKANAN L2 / R2") {
                                     AxisCard("L2 • TEKANAN", l2, true)
                                     AxisCard("R2 • TEKANAN", r2, true)
-                                    Text("Puncak L2 \${(l2Peak * 100).toInt()}%  •  R2 \${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                    Text("Puncak L2 ${(l2Peak * 100).toInt()}%  •  R2 ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
                                 }
                                 NeonCard("MENU PENGUJIAN") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
