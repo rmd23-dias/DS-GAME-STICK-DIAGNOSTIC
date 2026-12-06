@@ -30,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +124,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
-                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF080D1D), Color(0xFF101A32), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp)) {
                         DSBrandHeader(connected = controllerStatus != "Belum ada stik terdeteksi", deviceName = controllerName)
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
@@ -136,7 +137,7 @@ class MainActivity : ComponentActivity() {
                                     status = controllerStatus,
                                     lastInput = lastInput
                                 )
-                                Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp); Text("3 MODE", color = Muted, fontSize = 9.sp) }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     DashboardModeCard("PLAYSTATION 3", "DualShock 3 & stik KW", Color(0xFF35D9FF), Modifier.weight(1f)) { page = "TES PS3" }
                                     DashboardModeCard("PLAYSTATION 4", "DualShock 4 & stik KW", Color(0xFFB69BFF), Modifier.weight(1f)) { page = "TES PS4" }
@@ -708,19 +709,19 @@ private fun DashboardHeroCard(connected: Boolean, deviceName: String, status: St
 private fun DashboardModeCard(title: String, subtitle: String, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 142.dp),
+        modifier = modifier.heightIn(min = 126.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF121D35)),
         border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Text(when { title.contains("3") -> "03"; title.contains("4") -> "04"; else -> "05" }, color = accent, fontSize = 14.sp)
             }
-            Text(title, color = Color.White, fontSize = 12.sp, letterSpacing = 0.4.sp, maxLines = 1)
-            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 2)
-            Text("MULAI PEMERIKSAAN  ›", color = accent, fontSize = 9.sp, letterSpacing = 0.3.sp)
+            Text(title, color = Color.White, fontSize = 11.sp, letterSpacing = 0.5.sp, maxLines = 1)
+            Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 2)
+            Text("BUKA PEMERIKSAAN  →", color = accent, fontSize = 9.sp, letterSpacing = 0.5.sp)
         }
     }
 }
