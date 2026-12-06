@@ -131,56 +131,78 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(8.dp))
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
-                                DashboardHeroCard(
-                                    connected = controllerStatus != "Belum ada stik terdeteksi",
-                                    deviceName = controllerName,
-                                    status = controllerStatus,
-                                    lastInput = lastInput
-                                )
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp); Text("3 MODE", color = Muted, fontSize = 9.sp) }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    DashboardModeCard("PLAYSTATION 3", "DualShock 3 & stik KW", Color(0xFF35D9FF), Modifier.weight(1f)) { page = "TES PS3" }
-                                    DashboardModeCard("PLAYSTATION 4", "DualShock 4 & stik KW", Color(0xFFB69BFF), Modifier.weight(1f)) { page = "TES PS4" }
+                                NeonCard("DS GAME • STICK DIAGNOSTIC") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("TEST • CHECK • FIX", color = Color(0xFF39DFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                            Text("PUSAT DIAGNOSTIK STIK", color = Color.White, fontSize = 17.sp)
+                                            Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 10.sp)
+                                        }
+                                        Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(58.dp))
+                                    }
                                 }
-                                DashboardModeCard("PLAYSTATION 5", "DualSense & stik kompatibel • Bluetooth / USB", Color(0xFFFF668E), Modifier.fillMaxWidth()) { page = "TES PS5" }
-                                NeonCard("RINGKASAN DIAGNOSTIK") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Column {
-                                            Text("TOMBOL TERUJI", color = Muted, fontSize = 9.sp)
-                                            Text("${observedButtons.size}/${expectedButtons.size}", color = Color.White, fontSize = 24.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    DashboardModeCard("PS3", "DualShock 3", Color(0xFF38CFFF), Modifier.weight(1f)) { page = "TES PS3" }
+                                    DashboardModeCard("PS4", "DualShock 4", Color(0xFF287BFF), Modifier.weight(1f)) { page = "TES PS4" }
+                                    DashboardModeCard("PS5", "DualSense", Color(0xFF168CFF), Modifier.weight(1f)) { page = "TES PS5" }
+                                }
+                                NeonCard("STATUS KONEKSI") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("BLUETOOTH", color = Muted, fontSize = 9.sp)
+                                            Text(if (controllerStatus != "Belum ada stik terdeteksi") "TERHUBUNG" else "MENUNGGU", color = if (controllerStatus != "Belum ada stik terdeteksi") Color(0xFF4CF28B) else Color(0xFFFFD34E), fontSize = 12.sp)
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text("USB OTG", color = Muted, fontSize = 9.sp)
+                                            Text(usbStatus, color = Color.White, fontSize = 10.sp, maxLines = 2)
                                         }
                                         Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                            Text("LAPORAN TERSIMPAN", color = Muted, fontSize = 9.sp)
-                                            Text("${savedReports.size}/20", color = Color(0xFF5CEBFF), fontSize = 24.sp)
+                                            Text("VERSI", color = Muted, fontSize = 9.sp)
+                                            Text("1.1.2", color = Color(0xFF39DFFF), fontSize = 13.sp)
                                         }
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { observedButtons.size.toFloat() / expectedButtons.size.coerceAtLeast(1) },
-                                        modifier = Modifier.fillMaxWidth().height(7.dp),
-                                        color = Color(0xFF39DFFF),
-                                        trackColor = Color(0xFF293754)
-                                    )
-                                    Text("Analog kiri  X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Muted, fontSize = 11.sp)
-                                    Text("Analog kanan X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Muted, fontSize = 11.sp)
-                                    Text("Kalibrasi: $calibrationStatus", color = Color.White, fontSize = 10.sp)
-                                    Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN & EKSPOR LAPORAN PDF") }
+                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else controllerStatus, color = Color.White, fontSize = 11.sp)
                                 }
-                                NeonCard("RIWAYAT PEMERIKSAAN") {
-                                    Text("Laporan terbaru tersimpan otomatis di perangkat ini.", color = Muted, fontSize = 10.sp)
-                                    Text("Jumlah laporan: ${savedReports.size}/20", color = Color(0xFF5CEBFF), fontSize = 11.sp)
-                                    if (savedReports.isEmpty()) {
-                                        Text("Belum ada laporan. Jalankan tes stik lalu simpan hasilnya.", color = Muted, fontSize = 11.sp)
-                                    } else {
-                                        savedReports.take(4).forEachIndexed { index, entry ->
-                                            TextButton(onClick = { selectedReport = entry.second }, modifier = Modifier.fillMaxWidth()) {
-                                                Text("BUKA LAPORAN ${index + 1}  •  ${entry.first.removePrefix("report_")}", color = Color(0xFF5CEBFF), fontSize = 10.sp)
-                                            }
-                                        }
+                                NeonCard("STATUS TOMBOL • \${observedButtons.size}/\${expectedButtons.size} TERUJI") {
+                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
+                                    Text("Tombol menyala saat input terdeteksi • Input terakhir: $lastInput", color = Muted, fontSize = 9.sp)
+                                    Button(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("MULAI TES SEMUA TOMBOL")
                                     }
                                 }
-                                NeonCard("DUKUNG DS GAME") {
-                                    Text("Donasi bersifat sukarela. Semua fitur pemeriksaan tetap bisa digunakan tanpa donasi.", color = Muted, fontSize = 11.sp)
-                                    Text("QRIS merchant asli akan dipasang setelah gambar QRIS DS GAME tersedia dan diuji pindai.", color = Color(0xFFFFD36B), fontSize = 10.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NeonCard("ANALOG KIRI", Modifier.weight(1f)) {
+                                        AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY))
+                                        Text("X \${fmt(leftX)}  •  Y \${fmt(leftY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    }
+                                    NeonCard("ANALOG KANAN", Modifier.weight(1f)) {
+                                        AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY))
+                                        Text("X \${fmt(rightX)}  •  Y \${fmt(rightY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    }
+                                }
+                                NeonCard("TEKANAN L2 / R2") {
+                                    AxisCard("L2 • TEKANAN", l2, true)
+                                    AxisCard("R2 • TEKANAN", r2, true)
+                                    Text("Puncak L2 \${(l2Peak * 100).toInt()}%  •  R2 \${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                }
+                                NeonCard("MENU PENGUJIAN") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Button(onClick = { page = "TES PS3" }, modifier = Modifier.weight(1f)) { Text("TES PS3", fontSize = 10.sp) }
+                                        Button(onClick = { page = "TES PS4" }, modifier = Modifier.weight(1f)) { Text("TES PS4", fontSize = 10.sp) }
+                                        Button(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TES PS5", fontSize = 10.sp) }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        OutlinedButton(onClick = { testControllerVibration() }, modifier = Modifier.weight(1f)) { Text("GETARAN", fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TOUCHPAD", fontSize = 10.sp) }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, modifier = Modifier.weight(1f)) { Text("RIWAYAT", fontSize = 10.sp) }
+                                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.weight(1f)) { Text("SIMPAN PDF", fontSize = 10.sp) }
+                                    }
+                                }
+                                NeonCard("DONASI • DUKUNG DS GAME") {
+                                    Text("Donasi sukarela untuk mendukung pengembangan DS GAME Stick Diagnostic.", color = Muted, fontSize = 10.sp)
+                                    Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 11.sp)
                                 }
                             } else {
                                 Text(when (page) {
