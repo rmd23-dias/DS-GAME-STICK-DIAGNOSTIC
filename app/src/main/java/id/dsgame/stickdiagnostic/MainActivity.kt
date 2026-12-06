@@ -651,9 +651,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun trigger(event: MotionEvent, primary: Int, fallback: Int): Float {
-        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
-        val selected = if (primary in ranges) primary else fallback
-        return event.getAxisValue(selected).coerceIn(0f, 1f)
+        // DualSense dan beberapa gamepad Android dapat melaporkan trigger
+        // dengan rentang 0..1 atau -1..1. Normalisasi memakai rentang asli
+        // perangkat agar pembacaan tekanan selalu konsisten dari 0% sampai 100%.
+        val motionRanges = event.device?.motionRanges.orEmpty()
+        val selectedRange = motionRanges.firstOrNull { it.axis == primary }
+            ?: motionRanges.firstOrNull { it.axis == fallback }
+            ?: return 0f
+        val min = selectedRange.min
+        val max = selectedRange.max
+        val raw = event.getAxisValue(selectedRange.axis)
+        if (max <= min) return raw.coerceIn(0f, 1f)
+        return ((raw - min) / (max - min)).coerceIn(0f, 1f)
     }
 }
 
