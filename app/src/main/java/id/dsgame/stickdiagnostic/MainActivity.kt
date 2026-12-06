@@ -232,7 +232,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.1.1", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.1.2", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
