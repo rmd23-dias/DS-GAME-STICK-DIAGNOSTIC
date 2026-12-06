@@ -3,6 +3,9 @@
   "name": "ds-game-store-web",
   "compatibility_date": "2026-12-06",
   "assets": {
-    "directory": "./docs"
-  }
+    "directory": "./docs",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "main": "src/index.js"
 }
