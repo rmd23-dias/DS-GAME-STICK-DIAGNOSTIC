@@ -25,7 +25,7 @@ export default {
       return new Response("Method Not Allowed", { status: 405, headers: { "Allow": "GET, HEAD" } });
     }
 
-    if (path === "/sitemap.xml") {
+    if (path === "/sitemap.xml" || path === "/ds-game-sitemap.xml") {
       return new Response(request.method === "HEAD" ? null : sitemapXml(), {
         status: 200,
         headers: {
