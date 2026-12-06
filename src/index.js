@@ -12,20 +12,17 @@ const urls = [
 ];
 
 function sitemapXml() {
-  const entries = urls.map(path => `  <url><loc>${BASE}${path}</loc></url>`).join("\n");
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    entries,
-    '</urlset>',
-    ''
-  ].join("\n");
+  const entries = urls.map(path => "  <url><loc>" + BASE + path + "</loc></url>").join("\n");
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries + '\n</urlset>\n';
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\\/+$/, "") || "/";
+    let path = url.pathname;
+    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
 
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", {
@@ -38,20 +35,20 @@ export default {
       return new Response(request.method === "HEAD" ? null : sitemapXml(), {
         status: 200,
         headers: {
-          "Content-Type": "text/xml; charset=UTF-8",
-          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Content-Type": "application/xml; charset=UTF-8",
+          "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff"
         }
       });
     }
 
     if (path === "/robots.txt") {
-      const body = `User-agent: *\nAllow: /\nSitemap: ${BASE}/google-sitemap.xml\n`;
+      const body = "User-agent: *\nAllow: /\nSitemap: " + BASE + "/google-sitemap.xml\n";
       return new Response(request.method === "HEAD" ? null : body, {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=UTF-8",
-          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff"
         }
       });
