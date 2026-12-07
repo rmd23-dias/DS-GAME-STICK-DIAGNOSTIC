@@ -46,10 +46,23 @@ private val Purple = Color(0xFFBBA7FF)
 private val Muted = Color(0xFF9AA7C5)
 
 class MainActivity : ComponentActivity() {
+    private val inputRefreshHandler = Handler(Looper.getMainLooper())
+    private val delayedRemovalCheck = Runnable { refreshConnectedControllers() }
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
-        override fun onInputDeviceAdded(deviceId: Int) { refreshConnectedControllers() }
-        override fun onInputDeviceChanged(deviceId: Int) { refreshConnectedControllers() }
-        override fun onInputDeviceRemoved(deviceId: Int) { refreshConnectedControllers() }
+        override fun onInputDeviceAdded(deviceId: Int) {
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            refreshConnectedControllers()
+        }
+        override fun onInputDeviceChanged(deviceId: Int) {
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            refreshConnectedControllers()
+        }
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            // Android บางรุ่นรายงาน remove/add ติดกันขณะ USB HID กำลังเริ่มต้น
+            // หน่วงการตัดสถานะ agar koneksi singkat tidak menghapus hasil tes.
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            inputRefreshHandler.postDelayed(delayedRemovalCheck, 900L)
+        }
     }
     private var controllerStatus by mutableStateOf("Belum ada stik terdeteksi")
     private var controllerName by mutableStateOf("-")
