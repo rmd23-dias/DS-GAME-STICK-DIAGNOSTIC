@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "id.dsgame.stickdiagnostic"
     compileSdk = 35
-    defaultConfig { applicationId = "id.dsgame.stickdiagnostic"; minSdk = 26; targetSdk = 35; versionCode = 7; versionName = "1.3.0" }
+    defaultConfig { applicationId = "id.dsgame.stickdiagnostic"; minSdk = 26; targetSdk = 35; versionCode = 8; versionName = "1.3.1" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
