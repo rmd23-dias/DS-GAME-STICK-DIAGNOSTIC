@@ -588,14 +588,23 @@ class MainActivity : ComponentActivity() {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
                     if (!pressedButtons.contains(label)) pressedButtons.add(label)
-                    markButtonObserved(label)
-                    lastInput = "Tombol ditekan: $label"
+                    if (event.repeatCount == 0) {
+                        markButtonObserved(label)
+                        val rawEvent = "$label (kode ${event.keyCode}, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
+                        if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) {
+                            rawButtonEvents.add(rawEvent)
+                            while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0)
+                        }
+                        lastInput = "Tombol ditekan: $label • keyCode ${event.keyCode}"
+                    }
                 }
                 KeyEvent.ACTION_UP -> {
                     pressedButtons.remove(label)
                     lastInput = "Tombol dilepas: $label"
                 }
             }
+            // Konsumsi event gamepad agar D-pad/tombol tidak mengubah fokus,
+            // menekan tombol menu, atau berpindah halaman Compose.
             return true
         }
         return super.dispatchKeyEvent(event)
