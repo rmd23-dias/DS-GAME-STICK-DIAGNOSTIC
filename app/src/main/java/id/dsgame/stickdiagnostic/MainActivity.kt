@@ -13,6 +13,11 @@ import android.hardware.usb.UsbManager
 import android.hardware.input.InputManager
 import android.content.ContentValues
 import android.graphics.Paint
+import android.graphics.Bitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import android.graphics.pdf.PdfDocument
 import android.os.Environment
 import android.provider.MediaStore
@@ -36,6 +41,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +55,7 @@ private val Navy = Color(0xFF080D1D)
 private val Panel = Color(0xFF151D35)
 private val Purple = Color(0xFFFF4568)
 private val Muted = Color(0xFF9AA7C5)
+private const val DONATION_QRIS_PAYLOAD = "00020101021126570011ID.DANA.WWW011893600915300050343302090005034330303UMI51440014ID.CO.QRIS.WWW0215ID10264732285460303UMI5204581353033605802ID5907DS GAME6004121161056847263043C20"
 
 class MainActivity : ComponentActivity() {
     private val bluetoothPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshBluetoothStatus() }
@@ -155,9 +162,51 @@ class MainActivity : ComponentActivity() {
         activeInputDevice?.let { loadControllerCalibration() }
         setContent {
             var page by remember { mutableStateOf("DASHBOARD") }
+            var showDonationDialog by remember { mutableStateOf(false) }
+            val donationQrBitmap = remember {
+                val matrix = MultiFormatWriter().encode(
+                    DONATION_QRIS_PAYLOAD,
+                    BarcodeFormat.QR_CODE,
+                    640,
+                    640,
+                    mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2)
+                )
+                val pixels = IntArray(matrix.width * matrix.height) { index ->
+                    val x = index % matrix.width
+                    val y = index / matrix.width
+                    if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                }
+                Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).apply {
+                    setPixels(pixels, 0, matrix.width, 0, 0, matrix.width, matrix.height)
+                }.asImageBitmap()
+            }
             val pageScrollState = rememberScrollState()
             LaunchedEffect(page) { pageScrollState.scrollTo(0) }
             MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
+                if (showDonationDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showDonationDialog = false },
+                        title = { Text("DONASI DS GAME", color = Color.White) },
+                        text = {
+                            Column(
+                                Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Text("Scan QRIS untuk mendukung pengembangan aplikasi", color = Muted, fontSize = 11.sp)
+                                Image(
+                                    bitmap = donationQrBitmap,
+                                    contentDescription = "QRIS pembayaran DS GAME",
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                                )
+                                Text("DS GAME", color = Color(0xFF39DFFF), fontSize = 15.sp)
+                                Text("Buka aplikasi pembayaran → Scan QRIS → periksa nama penerima DS GAME sebelum membayar.", color = Muted, fontSize = 10.sp)
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { showDonationDialog = false }) { Text("TUTUP") } },
+                        containerColor = Panel
+                    )
+                }
                 selectedReport?.let { reportText ->
                     AlertDialog(
                         onDismissRequest = { selectedReport = null },
@@ -239,6 +288,9 @@ class MainActivity : ComponentActivity() {
                                 NeonCard("DONASI • DUKUNG DS GAME") {
                                     Text("Donasi sukarela untuk mendukung pengembangan DS GAME Stick Diagnostic.", color = Muted, fontSize = 10.sp)
                                     Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 11.sp)
+                                    Button(onClick = { showDonationDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("♥  DONASI SEKARANG • QRIS")
+                                    }
                                 }
                             } else {
                                 Text(when (page) {
