@@ -110,6 +110,9 @@ class MainActivity : ComponentActivity() {
     private val rawButtonEvents = mutableStateListOf<String>()
     private val diagnosticEvents = mutableStateListOf<String>()
     private var forensicSnapshot by mutableStateOf("Tekan AMBIL DATA LENGKAP setelah stik terpasang.")
+    // Batasi log gerakan analog agar event berfrekuensi tinggi tidak membebani UI.
+    private var lastMotionDiagnosticAt = 0L
+
     private fun recordDiagnosticEvent(message: String) {
         val stamp = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
         diagnosticEvents.add("$stamp  $message")
@@ -851,7 +854,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.device != null && isLikelyControllerDevice(event.device)) {
-            recordDiagnosticEvent("MOTION action=${event.actionMasked} source=0x${event.source.toString(16)} x=${event.x} y=${event.y} ${deviceDiagnostic(event.device)}")
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastMotionDiagnosticAt >= 750L) {
+                lastMotionDiagnosticAt = now
+                recordDiagnosticEvent("MOTION action=${event.actionMasked} source=0x${event.source.toString(16)} x=${event.x} y=${event.y} id=${event.device.id} name=${event.device.name}")
+            }
         }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
