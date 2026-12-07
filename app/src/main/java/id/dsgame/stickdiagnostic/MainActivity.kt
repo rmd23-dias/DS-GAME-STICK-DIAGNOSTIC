@@ -23,6 +23,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -50,6 +51,7 @@ private val Purple = Color(0xFFBBA7FF)
 private val Muted = Color(0xFF9AA7C5)
 
 class MainActivity : ComponentActivity() {
+    private val bluetoothPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshBluetoothStatus() }
     private val inputRefreshHandler = Handler(Looper.getMainLooper())
     private val delayedRemovalCheck = Runnable { refreshConnectedControllers() }
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
@@ -140,7 +142,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         refreshConnectedControllers()
         refreshUsbStatus()
-        refreshBluetoothStatus()
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
         loadSavedReports()
         val calibrationPrefs = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
@@ -323,7 +324,7 @@ class MainActivity : ComponentActivity() {
         bluetoothStatus = try {
             if (android.os.Build.VERSION.SDK_INT >= 31 &&
                 checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 41)
+                bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                 "IZIN BLUETOOTH DIPERLUKAN"
             } else {
                 val adapter = BluetoothAdapter.getDefaultAdapter()
@@ -336,11 +337,6 @@ class MainActivity : ComponentActivity() {
         } catch (_: SecurityException) {
             "IZIN BLUETOOTH DIPERLUKAN"
         }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 41) refreshBluetoothStatus()
     }
 
     private fun refreshUsbStatus() {
