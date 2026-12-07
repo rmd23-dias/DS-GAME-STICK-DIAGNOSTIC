@@ -52,19 +52,16 @@ class MainActivity : ComponentActivity() {
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) {
             recordDiagnosticEvent("DEVICE_ADDED ${deviceDiagnostic(InputDevice.getDevice(deviceId))}")
-            forensicSnapshot = buildForensicSnapshot()
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceChanged(deviceId: Int) {
             recordDiagnosticEvent("DEVICE_CHANGED ${deviceDiagnostic(InputDevice.getDevice(deviceId))}")
-            forensicSnapshot = buildForensicSnapshot()
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceRemoved(deviceId: Int) {
             recordDiagnosticEvent("DEVICE_REMOVED id=$deviceId")
-            forensicSnapshot = buildForensicSnapshot()
             // Android บางรุ่นรายงาน remove/add ติดกันขณะ USB HID กำลังเริ่มต้น
             // หน่วงการตัดสถานะ agar koneksi singkat tidak menghapus hasil tes.
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
@@ -109,7 +106,6 @@ class MainActivity : ComponentActivity() {
     private val observedButtons = mutableStateListOf<String>()
     private val rawButtonEvents = mutableStateListOf<String>()
     private val diagnosticEvents = mutableStateListOf<String>()
-    private var forensicSnapshot by mutableStateOf("Tekan AMBIL DATA LENGKAP setelah stik terpasang.")
     // Batasi log gerakan analog agar event berfrekuensi tinggi tidak membebani UI.
     private var lastMotionDiagnosticAt = 0L
 
@@ -276,13 +272,6 @@ class MainActivity : ComponentActivity() {
                                     Text(controllerName, color = Color.White); Text(controllerStatus, color = Muted, fontSize = 11.sp); Text("Baterai stik: ${if (batteryPercent >= 0) "$batteryPercent%" else "--"} • $batteryStatus", color = Color(0xFF5CEBFF), fontSize = 11.sp); Text("Input: $lastInput", color = Color.White, fontSize = 11.sp)
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text("Teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
-                                    Text("Input tombol mentah: ${if (rawButtonEvents.isEmpty()) "Belum ada" else rawButtonEvents.takeLast(6).joinToString(", ")}", color = Muted, fontSize = 10.sp)
-                                    Text("LOG INPUT ANDROID (terbaru)", color = Color(0xFF39DFFF), fontSize = 10.sp)
-                                    Text(if (diagnosticEvents.isEmpty()) "Belum ada event tercatat" else diagnosticEvents.takeLast(12).joinToString("\n"), color = Muted, fontSize = 9.sp)
-                                    OutlinedButton(onClick = { diagnosticEvents.clear(); recordDiagnosticEvent("LOG DIBERSIHKAN") }, modifier = Modifier.fillMaxWidth()) { Text("BERSIHKAN LOG") }
-                                    Button(onClick = { forensicSnapshot = buildForensicSnapshot(); recordDiagnosticEvent("FORENSIC SNAPSHOT DIAMBIL") }, modifier = Modifier.fillMaxWidth()) { Text("AMBIL DATA USB / HID LENGKAP") }
-                                    Text("DATA FORENSIK (kirim screenshot bagian ini)", color = Color(0xFFFFD36B), fontSize = 10.sp)
-                                    Text(forensicSnapshot, color = Muted, fontSize = 8.sp)
                                     Text("Belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 10.sp)
                                     Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
                                     OutlinedButton(onClick = { guidedTestActive = false }, modifier = Modifier.fillMaxWidth()) { Text("HENTIKAN TES") }
@@ -336,34 +325,6 @@ class MainActivity : ComponentActivity() {
         val inputManager = getSystemService(INPUT_SERVICE) as InputManager
         inputManager.unregisterInputDeviceListener(inputDeviceListener)
         super.onPause()
-    }
-
-    private fun buildForensicSnapshot(): String {
-        val out = StringBuilder()
-        out.append("WAKTU: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())).append("\n")
-        val inputIds = InputDevice.getDeviceIds()
-        out.append("INPUT DEVICE COUNT: ").append(inputIds.size).append("\n")
-        inputIds.forEach { id -> out.append("INPUT: ").append(deviceDiagnostic(InputDevice.getDevice(id))).append("\n") }
-        val manager = getSystemService(USB_SERVICE) as UsbManager
-        val usbDevices = manager.deviceList.values.toList()
-        out.append("USB HOST COUNT: ").append(usbDevices.size).append("\n")
-        usbDevices.forEach { d ->
-            out.append("USB: name=").append(d.deviceName).append(" vid=0x").append(d.vendorId.toString(16)).append(" pid=0x").append(d.productId.toString(16))
-                .append(" class=").append(d.deviceClass).append("/").append(d.deviceSubclass).append("/").append(d.deviceProtocol)
-                .append(" interfaces=").append(d.interfaceCount).append("\n")
-            for (i in 0 until d.interfaceCount) {
-                val intf = d.getInterface(i)
-                out.append(" IF").append(i).append(" id=").append(intf.id).append(" class=").append(intf.interfaceClass).append("/").append(intf.interfaceSubclass).append("/").append(intf.interfaceProtocol)
-                    .append(" endpoints=").append(intf.endpointCount).append("\n")
-                for (e in 0 until intf.endpointCount) {
-                    val ep = intf.getEndpoint(e)
-                    out.append("  EP").append(e).append(" addr=0x").append(ep.address.toString(16)).append(" dir=").append(ep.direction)
-                        .append(" type=").append(ep.type).append(" maxPacket=").append(ep.maxPacketSize).append("\n")
-                }
-            }
-        }
-        if (usbDevices.isEmpty()) out.append("USB HOST: tidak ada perangkat terdaftar saat snapshot.\\n")
-        return out.toString()
     }
 
     private fun refreshUsbStatus() {
