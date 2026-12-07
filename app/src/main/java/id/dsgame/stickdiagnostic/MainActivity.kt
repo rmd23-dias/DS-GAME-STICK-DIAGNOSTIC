@@ -199,8 +199,9 @@ class MainActivity : ComponentActivity() {
                                     contentDescription = "QRIS pembayaran DS GAME",
                                     modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                                 )
-                                Text("DS GAME", color = Color(0xFF39DFFF), fontSize = 15.sp)
-                                Text("Buka aplikasi pembayaran → Scan QRIS → periksa nama penerima DS GAME sebelum membayar.", color = Muted, fontSize = 10.sp)
+                                Text("DS GAME", color = Color(0xFF39DFFF), fontSize = 15.sp, letterSpacing = 1.sp)
+                                Text("NMID: ID1026473228546", color = Color(0xFFFFD36B), fontSize = 10.sp)
+                                Text("Buka aplikasi pembayaran → Scan QRIS → pastikan nama penerima DS GAME sebelum membayar.", color = Muted, fontSize = 10.sp)
                             }
                         },
                         confirmButton = { TextButton(onClick = { showDonationDialog = false }) { Text("TUTUP") } },
@@ -230,7 +231,7 @@ class MainActivity : ComponentActivity() {
                                         ConnectionMiniStatus("USB OTG", usbStatus, usbStatus.contains("terdeteksi", true) || usbStatus.contains("terhubung", true), Modifier.weight(1f))
                                         ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "TERDETEKSI" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
                                     }
-                                    Text("VERSI APLIKASI  •  1.4.0", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
+                                    Text("VERSI APLIKASI  •  1.4.2", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
                                     Text(if (physicalControllerConnected) controllerName else "Belum ada stik fisik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
@@ -1040,27 +1041,44 @@ private fun DashboardModeCard(title: String, subtitle: String, accent: Color, mo
 
 @Composable
 private fun DSBrandHeader(connected: Boolean, deviceName: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF101D3B)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF304A7B))) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(54.dp))
-                Spacer(Modifier.width(12.dp))
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1428)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5A87)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Color(0xFF10264B), Color(0xFF111A31), Color(0xFF281326))))
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(52.dp))
+                Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("DS GAME", color = Color.White, fontSize = 19.sp, letterSpacing = 1.sp)
-                    Text("STICK DIAGNOSTIC", color = Color(0xFF72DFFF), fontSize = 10.sp, letterSpacing = 1.4.sp)
-                    Text("KREDIT: DS GAME - RMD", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 0.5.sp)
+                    Text("DS GAME", color = Color.White, fontSize = 20.sp, letterSpacing = 1.2.sp)
+                    Text("STICK DIAGNOSTIC", color = Color(0xFF72DFFF), fontSize = 9.sp, letterSpacing = 1.3.sp)
+                    Text("CREATOR • RMD", color = Color(0xFFFF647D), fontSize = 9.sp, letterSpacing = 0.7.sp)
                 }
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                Surface(shape = RoundedCornerShape(30.dp), color = if (connected) Color(0xFF123E38) else Color(0xFF46391D)) {
-                    Text(if (connected) "● STIK AKTIF" else "● STANDBY", Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                        color = if (connected) Color(0xFF5CF2B2) else Color(0xFFFFD36B), fontSize = 9.sp)
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = if (connected) Color(0xFF123E38) else Color(0xFF382B22),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (connected) Color(0xFF35DDA5) else Color(0xFFFFB85C))
+                ) {
+                    Text(
+                        if (connected) "● STIK AKTIF" else "● STANDBY",
+                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        color = if (connected) Color(0xFF5CF2B2) else Color(0xFFFFC56B),
+                        fontSize = 9.sp
+                    )
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(if (connected) deviceName.take(18) else "MENUNGGU STIK", color = Muted, fontSize = 8.sp, maxLines = 1)
+                Text(if (connected) deviceName.take(16) else "MENUNGGU STIK", color = Muted, fontSize = 8.sp, maxLines = 1)
             }
         }
     }
