@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.Looper
+import android.os.SystemClock
 import android.hardware.usb.UsbManager
 import android.hardware.input.InputManager
 import android.content.ContentValues
@@ -51,16 +52,21 @@ class MainActivity : ComponentActivity() {
     private val delayedRemovalCheck = Runnable { refreshConnectedControllers() }
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) {
+            val d = InputDevice.getDevice(deviceId)
+            traceInput("DEVICE ADDED id=$deviceId name=${d?.name} src=${d?.sources} vid=${d?.vendorId} pid=${d?.productId}")
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceChanged(deviceId: Int) {
+            val d = InputDevice.getDevice(deviceId)
+            traceInput("DEVICE CHANGED id=$deviceId name=${d?.name} src=${d?.sources} vid=${d?.vendorId} pid=${d?.productId}")
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceRemoved(deviceId: Int) {
             // Android บางรุ่นรายงาน remove/add ติดกันขณะ USB HID กำลังเริ่มต้น
             // หน่วงการตัดสถานะ agar koneksi singkat tidak menghapus hasil tes.
+            traceInput("DEVICE REMOVED id=$deviceId")
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             inputRefreshHandler.postDelayed(delayedRemovalCheck, 900L)
         }
@@ -102,6 +108,11 @@ class MainActivity : ComponentActivity() {
     private val pressedButtons = mutableStateListOf<String>()
     private val observedButtons = mutableStateListOf<String>()
     private val rawButtonEvents = mutableStateListOf<String>()
+    private val rawInputTrace = mutableStateListOf<String>()
+    private fun traceInput(message: String) {
+        rawInputTrace.add("${SystemClock.elapsedRealtime() % 100000} ms • $message")
+        while (rawInputTrace.size > 35) rawInputTrace.removeAt(0)
+    }
     private val expectedButtons = listOf("CROSS / A", "CIRCLE / B", "SQUARE / X", "TRIANGLE / Y", "L1", "R1", "L2", "R2", "SHARE / SELECT", "OPTIONS / START", "L3", "R3", "DPAD ATAS", "DPAD BAWAH", "DPAD KIRI", "DPAD KANAN", "PS / HOME")
     private var guidedTestActive by mutableStateOf(false)
     private var guidedTestIndex by mutableIntStateOf(0)
@@ -255,6 +266,9 @@ class MainActivity : ComponentActivity() {
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text("Teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
                                     Text("Input tombol mentah: ${if (rawButtonEvents.isEmpty()) "Belum ada" else rawButtonEvents.takeLast(6).joinToString(", ")}", color = Muted, fontSize = 10.sp)
+                                    Text("LOG INPUT ANDROID", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    Text(if (rawInputTrace.isEmpty()) "Belum ada event. Tekan tombol stik." else rawInputTrace.takeLast(12).joinToString("\n"), color = Color(0xFFFFD36B), fontSize = 9.sp)
+                                    OutlinedButton(onClick = { rawInputTrace.clear(); traceInput("LOG DIHAPUS") }, modifier = Modifier.fillMaxWidth()) { Text("RESET LOG INPUT") }
                                     Text("Belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 10.sp)
                                     Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
                                     OutlinedButton(onClick = { guidedTestActive = false }, modifier = Modifier.fillMaxWidth()) { Text("HENTIKAN TES") }
@@ -682,6 +696,10 @@ class MainActivity : ComponentActivity() {
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
     // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val dev = event.device
+        if (dev != null && (isLikelyControllerDevice(dev) || (event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_DPAD) != 0)) {
+            traceInput("KEY action=${event.action} code=${event.keyCode} src=${event.source} id=${dev.id} name=${dev.name} vid=${dev.vendorId} pid=${dev.productId} repeat=${event.repeatCount}")
+        }
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"
             controllerName = event.device?.name ?: "Gamepad"
@@ -784,6 +802,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        val dev = event.device
+        if (dev != null && (isLikelyControllerDevice(dev) || event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD))) {
+            traceInput("MOTION action=${event.actionMasked} src=${event.source} id=${dev.id} name=${dev.name} ranges=${dev.motionRanges.joinToString(",") { it.axis.toString() }}")
+        }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
             touchpadPosition = "X: ${event.x.toInt()} | Y: ${event.y.toInt()}"
