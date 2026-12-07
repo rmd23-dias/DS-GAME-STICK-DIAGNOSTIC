@@ -53,7 +53,7 @@ import kotlin.math.PI
 
 private val Navy = Color(0xFF080D1D)
 private val Panel = Color(0xFF151D35)
-private val Purple = Color(0xFFFF4568)
+private val Purple = Color(0xFF35D9F2)
 private val Muted = Color(0xFF9AA7C5)
 private const val DONATION_QRIS_PAYLOAD = "00020101021126570011ID.DANA.WWW011893600915300050343302090005034330303UMI51440014ID.CO.QRIS.WWW0215ID10264732285460303UMI5204581353033605802ID5907DS GAME6004121161056847263043C20"
 
@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
             }
             val pageScrollState = rememberScrollState()
             LaunchedEffect(page) { pageScrollState.scrollTo(0) }
-            MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFFFF4568), background = Navy, surface = Panel)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Color(0xFF4C8DFF), background = Navy, surface = Panel)) {
                 if (showDonationDialog) {
                     AlertDialog(
                         onDismissRequest = { showDonationDialog = false },
@@ -218,7 +218,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
                     val physicalControllerConnected = activeInputDevice?.let { it.isExternal && !it.isVirtual } == true
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF101A32), Color(0xFF170B1C), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding()) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF0B1730), Color(0xFF101B36), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding()) {
                         DSBrandHeader(connected = physicalControllerConnected, deviceName = if (physicalControllerConnected) controllerName else "MENUNGGU STIK")
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
@@ -271,26 +271,35 @@ class MainActivity : ComponentActivity() {
                                     AxisCard("R2 • TEKANAN", r2, true)
                                     Text("Puncak L2 ${(l2Peak * 100).toInt()}%  •  R2 ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
                                 }
-                                NeonCard("MENU PENGUJIAN") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        Button(onClick = { page = "TES PS3" }, modifier = Modifier.weight(1f)) { Text("TES PS3", fontSize = 10.sp) }
-                                        Button(onClick = { page = "TES PS4" }, modifier = Modifier.weight(1f)) { Text("TES PS4", fontSize = 10.sp) }
-                                        Button(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TES PS5", fontSize = 10.sp) }
+                                NeonCard("PUSAT AKSI DIAGNOSTIK") {
+                                    Text("Pilih fungsi pemeriksaan. Mode PS3, PS4, dan PS5 tersedia pada navigasi di atas.", color = Muted, fontSize = 10.sp)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { testControllerVibration() }, modifier = Modifier.weight(1f)) {
+                                            Text("GETARAN", fontSize = 10.sp)
+                                        }
+                                        OutlinedButton(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) {
+                                            Text("TOUCHPAD", fontSize = 10.sp)
+                                        }
                                     }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        OutlinedButton(onClick = { testControllerVibration() }, modifier = Modifier.weight(1f)) { Text("GETARAN", fontSize = 10.sp) }
-                                        OutlinedButton(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TOUCHPAD", fontSize = 10.sp) }
-                                    }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, modifier = Modifier.weight(1f)) { Text("RIWAYAT", fontSize = 10.sp) }
-                                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.weight(1f)) { Text("SIMPAN PDF", fontSize = 10.sp) }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, modifier = Modifier.weight(1f)) {
+                                            Text("RIWAYAT", fontSize = 10.sp)
+                                        }
+                                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.weight(1f)) {
+                                            Text("EKSPOR PDF", fontSize = 10.sp)
+                                        }
                                     }
                                 }
                                 NeonCard("DONASI • DUKUNG DS GAME") {
                                     Text("Donasi sukarela untuk mendukung pengembangan DS GAME Stick Diagnostic.", color = Muted, fontSize = 10.sp)
                                     Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 11.sp)
-                                    Button(onClick = { showDonationDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("♥  DONASI SEKARANG • QRIS")
+                                    OutlinedButton(
+                                        onClick = { showDonationDialog = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF63DDF5)),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B91B8))
+                                    ) {
+                                        Text("♡  DONASI SEKARANG • QRIS")
                                     }
                                 }
                             } else {
@@ -1061,7 +1070,7 @@ private fun DSBrandHeader(connected: Boolean, deviceName: String) {
                 Column {
                     Text("DS GAME", color = Color.White, fontSize = 20.sp, letterSpacing = 1.2.sp)
                     Text("STICK DIAGNOSTIC", color = Color(0xFF72DFFF), fontSize = 9.sp, letterSpacing = 1.3.sp)
-                    Text("CREATOR • RMD", color = Color(0xFFFF647D), fontSize = 9.sp, letterSpacing = 0.7.sp)
+                    Text("CREATOR • RMD", color = Color(0xFF8FA9D8), fontSize = 9.sp, letterSpacing = 0.7.sp)
                 }
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
@@ -1144,10 +1153,10 @@ private fun AxisCard(title: String, value: Float, isTrigger: Boolean = false) {
  
 @Composable
 private fun NeonCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B32)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF304A78)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B32)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5685)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Box(Modifier.width(4.dp).height(18.dp).background(Brush.verticalGradient(listOf(Color(0xFF27DFFF), Color(0xFFFF4568))), RoundedCornerShape(4.dp)))
+                Box(Modifier.width(4.dp).height(18.dp).background(Brush.verticalGradient(listOf(Color(0xFF27DFFF), Color(0xFF557BFF))), RoundedCornerShape(4.dp)))
                 Spacer(Modifier.width(9.dp))
                 Text(title, color = Color(0xFFE0E8FF), fontSize = 12.sp, letterSpacing = 1.sp)
             }
