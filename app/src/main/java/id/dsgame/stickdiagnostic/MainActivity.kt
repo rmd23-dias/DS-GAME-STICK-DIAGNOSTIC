@@ -745,37 +745,37 @@ class MainActivity : ComponentActivity() {
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
     // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.device != null && (isLikelyControllerDevice(event.device) || (event.device.isExternal && !event.device.isVirtual))) {
-            recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} eventSource=0x${event.source.toString(16)} external=${event.device.isExternal} ${deviceDiagnostic(event.device)}")
-        }
+        val device = event.device
         if (isControllerEvent(event)) {
+            // Ignore Android auto-repeat while a key is held. This prevents
+            // event floods and unnecessary Compose state updates on clone pads.
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) return true
+            if (device != null && (isLikelyControllerDevice(device) || (device.isExternal && !device.isVirtual))) {
+                recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} source=0x${event.source.toString(16)} id=${device.id} name=${device.name}")
+            }
             controllerStatus = "STIK TERHUBUNG"
-            controllerName = event.device?.name ?: "Gamepad"
-            if (activeInputDevice?.id != event.device?.id) {
-                activeInputDevice = event.device
+            controllerName = device?.name ?: "Gamepad"
+            if (activeInputDevice?.id != device?.id) {
+                activeInputDevice = device
                 loadControllerCalibration()
             }
             val label = buttonName(event.keyCode)
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
                     if (!pressedButtons.contains(label)) pressedButtons.add(label)
-                    if (event.repeatCount == 0) {
-                        markButtonObserved(label)
-                        val rawEvent = "$label (kode ${event.keyCode}, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
-                        if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) {
-                            rawButtonEvents.add(rawEvent)
-                            while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0)
-                        }
-                        lastInput = "Tombol ditekan: $label • keyCode ${event.keyCode}"
+                    markButtonObserved(label)
+                    val rawEvent = "$label (kode ${event.keyCode}, sumber ${event.source}, perangkat ${device?.id ?: "-"})"
+                    if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) {
+                        rawButtonEvents.add(rawEvent)
+                        while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0)
                     }
+                    lastInput = "Tombol ditekan: $label • keyCode ${event.keyCode}"
                 }
                 KeyEvent.ACTION_UP -> {
                     pressedButtons.remove(label)
                     lastInput = "Tombol dilepas: $label"
                 }
             }
-            // Konsumsi event gamepad agar D-pad/tombol tidak mengubah fokus,
-            // menekan tombol menu, atau berpindah halaman Compose.
             return true
         }
         return super.dispatchKeyEvent(event)
