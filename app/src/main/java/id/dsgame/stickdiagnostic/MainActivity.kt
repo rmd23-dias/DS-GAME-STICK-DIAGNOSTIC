@@ -167,8 +167,9 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF101A32), Color(0xFF170B1C), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp)) {
-                        DSBrandHeader(connected = controllerStatus != "Belum ada stik terdeteksi", deviceName = controllerName)
+                    val physicalControllerConnected = activeInputDevice?.let { it.isExternal && !it.isVirtual } == true
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF101A32), Color(0xFF170B1C), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding()) {
+                        DSBrandHeader(connected = physicalControllerConnected, deviceName = if (physicalControllerConnected) controllerName else "MENUNGGU STIK")
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
                         Spacer(Modifier.height(8.dp))
@@ -178,10 +179,10 @@ class MainActivity : ComponentActivity() {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "AKTIF", Modifier.weight(1f))
                                         ConnectionMiniStatus("USB OTG", usbStatus, usbStatus.contains("terdeteksi", true) || usbStatus.contains("terhubung", true), Modifier.weight(1f))
-                                        ConnectionMiniStatus("STIK", if (controllerStatus != "Belum ada stik terdeteksi") "TERDETEKSI" else "MENUNGGU", controllerStatus != "Belum ada stik terdeteksi", Modifier.weight(1f))
+                                        ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "TERDETEKSI" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
                                     }
                                     Text("VERSI APLIKASI  •  1.4.0", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
-                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else "Belum ada stik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
+                                    Text(if (physicalControllerConnected) controllerName else "Belum ada stik fisik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text("BATERAI STIK", color = Muted, fontSize = 9.sp)
@@ -445,7 +446,9 @@ class MainActivity : ComponentActivity() {
                 val isGamepad = (sourceMask and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
                 val isJoystick = (sourceMask and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
                 val isDpad = (sourceMask and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
-                if (isGamepad || isJoystick || isDpad || isLikelyControllerDevice(device)) devices.add(device)
+                // Abaikan perangkat virtual/internal Android agar tidak salah ditampilkan sebagai stik fisik.
+                if (device.isExternal && !device.isVirtual &&
+                    (isGamepad || isJoystick || isDpad || isLikelyControllerDevice(device))) devices.add(device)
             }
         }
         if (devices.isNotEmpty()) {
