@@ -261,10 +261,10 @@ class MainActivity : ComponentActivity() {
                                     Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text("KONEKSI PERANGKAT", color = Color(0xFFB9C9DD), fontSize = 9.sp, letterSpacing = 1.sp)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                            ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
+                                            ConnectionMiniStatus("RADIO BLUETOOTH", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
                                             ConnectionMiniStatus("USB / HID", when {
                                                 usbStatus.startsWith("Perangkat USB host terdeteksi") -> "ADA USB"
-                                                usbStatus.startsWith("Input HID eksternal aktif") -> "HID AKTIF"
+                                                usbStatus.startsWith("Input HID eksternal aktif") -> "HID EKSTERNAL"
                                                 else -> "KOSONG"
                                             }, usbStatus.startsWith("Perangkat USB host terdeteksi") || usbStatus.startsWith("Input HID eksternal aktif"), Modifier.weight(1f))
                                             ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "AKTIF" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
