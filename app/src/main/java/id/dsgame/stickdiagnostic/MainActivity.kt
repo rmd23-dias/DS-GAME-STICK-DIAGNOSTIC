@@ -51,10 +51,10 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.PI
 
-private val Navy = Color(0xFF080D1D)
-private val Panel = Color(0xFF151D35)
+private val Navy = Color(0xFF050810)
+private val Panel = Color(0xFF0D1425)
 private val Purple = Color(0xFF35D9F2)
-private val Muted = Color(0xFF9AA7C5)
+private val Muted = Color(0xFF8998B5)
 private const val DONATION_QRIS_PAYLOAD = "00020101021126570011ID.DANA.WWW011893600915300050343302090005034330303UMI51440014ID.CO.QRIS.WWW0215ID10264732285460303UMI5204581353033605802ID5907DS GAME6004121161056847263043C20"
 
 class MainActivity : ComponentActivity() {
@@ -218,7 +218,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
                     val physicalControllerConnected = activeInputDevice?.let { it.isExternal && !it.isVirtual } == true
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF0B1730), Color(0xFF101B36), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding()) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF04070F), Color(0xFF080F1D), Color(0xFF0A1425), Color(0xFF050810)))).padding(horizontal = 14.dp, vertical = 12.dp).navigationBarsPadding()) {
                         DSBrandHeader(connected = physicalControllerConnected, deviceName = if (physicalControllerConnected) controllerName else "MENUNGGU STIK")
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
                                         ConnectionMiniStatus("USB OTG", if (usbStatus.startsWith("Perangkat USB host terdeteksi")) "ADA PERANGKAT" else "KOSONG", usbStatus.startsWith("Perangkat USB host terdeteksi"), Modifier.weight(1f))
                                         ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "TERDETEKSI" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
                                     }
-                                    Text("VERSI APLIKASI  •  1.4.3", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
+                                    Text("VERSI APLIKASI  •  1.4.4", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
                                     Text(if (physicalControllerConnected) controllerName else "Belum ada stik fisik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.0", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.4", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -994,7 +994,7 @@ private fun DashboardHeroCard(connected: Boolean, deviceName: String, status: St
     Card(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF101F3D)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1424)), 
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5A86)),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
@@ -1033,7 +1033,7 @@ private fun DashboardModeCard(title: String, subtitle: String, accent: Color, mo
         onClick = onClick,
         modifier = modifier.heightIn(min = 126.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF121D35)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0C1424)), 
         border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
@@ -1053,13 +1053,13 @@ private fun DSBrandHeader(connected: Boolean, deviceName: String) {
     Card(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1428)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF090F1C)), 
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C5A87)),
         elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Row(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFF10264B), Color(0xFF111A31), Color(0xFF281326))))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF0A172A), Color(0xFF10182B), Color(0xFF111A2B))))
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
@@ -1123,8 +1123,8 @@ private fun ConnectionMiniStatus(label: String, value: String, active: Boolean, 
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(label, color = Muted, fontSize = 8.sp, maxLines = 1)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(6.dp).background(if (active) Color(0xFF4CF28B) else Color(0xFFFF5968), RoundedCornerShape(50)))
-                Text(value, color = if (active) Color(0xFF4CF28B) else Color(0xFFFF8A98), fontSize = 9.sp, maxLines = 2)
+                Box(Modifier.size(6.dp).background(if (active) Color(0xFF42D6A0) else Color(0xFF9A7B4C), RoundedCornerShape(50)))
+                Text(value, color = if (active) Color(0xFF66DDB5) else Color(0xFFCFB17D), fontSize = 9.sp, maxLines = 2)
             }
         }
     }
