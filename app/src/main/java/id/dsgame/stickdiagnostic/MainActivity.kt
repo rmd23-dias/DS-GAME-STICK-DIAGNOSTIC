@@ -164,34 +164,19 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
-                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF080D1D), Color(0xFF101A32), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF050914), Color(0xFF101A32), Color(0xFF170B1C), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp)) {
                         DSBrandHeader(connected = controllerStatus != "Belum ada stik terdeteksi", deviceName = controllerName)
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
                         Spacer(Modifier.height(8.dp))
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
-                                NeonCard("DS GAME • STICK DIAGNOSTIC") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("TEST • CHECK • FIX", color = Color(0xFF39DFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                            Text("PUSAT DIAGNOSTIK STIK", color = Color.White, fontSize = 17.sp)
-                                            Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 10.sp)
-                                        }
-                                        Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(58.dp))
-                                    }
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    DashboardModeCard("PS3", "DualShock 3", Color(0xFF38CFFF), Modifier.weight(1f)) { page = "TES PS3" }
-                                    DashboardModeCard("PS4", "DualShock 4", Color(0xFF287BFF), Modifier.weight(1f)) { page = "TES PS4" }
-                                    DashboardModeCard("PS5", "DualSense", Color(0xFF168CFF), Modifier.weight(1f)) { page = "TES PS5" }
-                                }
-                                NeonCard("STATUS KONEKSI") {
+                                NeonCard("STATUS KONEKSI STIK") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text("BLUETOOTH HP", color = Muted, fontSize = 9.sp)
                                             Text(bluetoothStatus, color = if (bluetoothStatus == "AKTIF") Color(0xFF4CF28B) else Color(0xFFFF5968), fontSize = 12.sp)
-                                            Text("Status stik terpisah", color = Muted, fontSize = 8.sp)
+                                            Text("Radio Bluetooth HP", color = Muted, fontSize = 8.sp)
                                         }
                                         Column(Modifier.weight(1f)) {
                                             Text("USB OTG", color = Muted, fontSize = 9.sp)
@@ -202,7 +187,7 @@ class MainActivity : ComponentActivity() {
                                             Text("1.4.0", color = Color(0xFF39DFFF), fontSize = 13.sp)
                                         }
                                     }
-                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else controllerStatus, color = Color.White, fontSize = 11.sp)
+                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") "STIK TERDETEKSI • $controllerName" else "STIK: BELUM TERHUBUNG", color = if (controllerStatus != "Belum ada stik terdeteksi") Color(0xFF4CF28B) else Color(0xFFFFD36B), fontSize = 11.sp)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text("BATERAI STIK", color = Muted, fontSize = 9.sp)
@@ -310,7 +295,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.3.3", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.0", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
