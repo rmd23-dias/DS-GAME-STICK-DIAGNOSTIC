@@ -225,81 +225,105 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(8.dp))
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
-                                NeonCard("STATUS KONEKSI STIK") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        ConnectionMiniStatus("RADIO BLUETOOTH", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
-                                        ConnectionMiniStatus("USB OTG", if (usbStatus.startsWith("Perangkat USB host terdeteksi")) "ADA PERANGKAT" else "KOSONG", usbStatus.startsWith("Perangkat USB host terdeteksi"), Modifier.weight(1f))
-                                        ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "TERDETEKSI" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
-                                    }
-                                    Text("VERSI APLIKASI  •  1.4.4", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
-                                    Text(if (physicalControllerConnected) controllerName else "Belum ada stik fisik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("BATERAI STIK", color = Muted, fontSize = 9.sp)
-                                            Text(if (batteryPercent >= 0) "$batteryPercent%" else "--", color = if (batteryPercent in 0..20) Color(0xFFFF5968) else Color(0xFF5CEBFF), fontSize = 20.sp)
-                                            Text(batteryStatus, color = Muted, fontSize = 9.sp)
+                                // Dashboard baru: ringkas, hierarki visual jelas, warna merah hanya untuk kondisi kritis.
+                                Card(
+                                    Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(22.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1221)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF244A68))
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth().background(
+                                            Brush.verticalGradient(listOf(Color(0xFF101E32), Color(0xFF09111F)))
+                                        ).padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text("CONTROLLER MONITOR", color = Color(0xFF5EDDF2), fontSize = 10.sp, letterSpacing = 1.5.sp)
+                                                Text("PUSAT DIAGNOSTIK", color = Color.White, fontSize = 19.sp, letterSpacing = 0.6.sp)
+                                                Text(if (physicalControllerConnected) controllerName else "Hubungkan stik untuk memulai pemeriksaan", color = Muted, fontSize = 10.sp, maxLines = 1)
+                                            }
+                                            Surface(shape = RoundedCornerShape(30.dp), color = if (physicalControllerConnected) Color(0xFF123A34) else Color(0xFF292B31), border = androidx.compose.foundation.BorderStroke(1.dp, if (physicalControllerConnected) Color(0xFF277D70) else Color(0xFF555B68))) {
+                                                Text(if (physicalControllerConnected) "TERHUBUNG" else "STANDBY", Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = if (physicalControllerConnected) Color(0xFF70D9B7) else Color(0xFFB7C0CE), fontSize = 9.sp)
+                                            }
                                         }
-                                        if (batteryPercent >= 0) {
-                                            LinearProgressIndicator(progress = { batteryPercent / 100f }, modifier = Modifier.width(112.dp), color = if (batteryPercent <= 20) Color(0xFFFF5968) else Color(0xFF4CF28B), trackColor = Color(0xFF303B59))
-                                        }
+                                        GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
+                                        Text("VERSI 1.4.5  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
                                     }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text("IDENTIFIKASI STIK", color = Color(0xFF39DFFF), fontSize = 10.sp)
-                                    Text(controllerIdentity, color = Color(0xFFFFD36B), fontSize = 13.sp)
-                                    Text(controllerIdentityDetail, color = Muted, fontSize = 9.sp)
-                                    Text(controllerHardwareId, color = Muted, fontSize = 9.sp)
                                 }
-                                NeonCard("STATUS TOMBOL • ${observedButtons.size}/${expectedButtons.size} TERUJI") {
-                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                    Text("Tombol menyala saat input terdeteksi • Input terakhir: $lastInput", color = Muted, fontSize = 9.sp)
-                                    Button(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("MULAI TES SEMUA TOMBOL")
+                                Card(
+                                    Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(17.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1423)),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF22364E))
+                                ) {
+                                    Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("KONEKSI PERANGKAT", color = Color(0xFFB9C9DD), fontSize = 9.sp, letterSpacing = 1.sp)
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
+                                            ConnectionMiniStatus("USB OTG", if (usbStatus.startsWith("Perangkat USB host terdeteksi")) "ADA USB" else "KOSONG", usbStatus.startsWith("Perangkat USB host terdeteksi"), Modifier.weight(1f))
+                                            ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "AKTIF" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            Column {
+                                                Text("BATERAI STIK", color = Muted, fontSize = 8.sp)
+                                                Text(if (batteryPercent >= 0) "$batteryPercent%" else "TIDAK TERSEDIA", color = Color(0xFF71DDF0), fontSize = 13.sp)
+                                            }
+                                            Text(controllerIdentity, color = Color(0xFFB9C9DD), fontSize = 10.sp, maxLines = 1)
+                                        }
                                     }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     NeonCard("ANALOG KIRI", Modifier.weight(1f)) {
                                         AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY))
-                                        Text("X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                        Text("X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Color(0xFF70DDF0), fontSize = 9.sp)
                                     }
                                     NeonCard("ANALOG KANAN", Modifier.weight(1f)) {
                                         AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY))
-                                        Text("X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                        Text("X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Color(0xFF70DDF0), fontSize = 9.sp)
                                     }
                                 }
-                                NeonCard("TEKANAN L2 / R2") {
-                                    AxisCard("L2 • TEKANAN", l2, true)
-                                    AxisCard("R2 • TEKANAN", r2, true)
-                                    Text("Puncak L2 ${(l2Peak * 100).toInt()}%  •  R2 ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                NeonCard("TRIGGER / TEKANAN") {
+                                    AxisCard("L2", l2, true)
+                                    AxisCard("R2", r2, true)
+                                    Text("Puncak L2 ${(l2Peak * 100).toInt()}%  •  R2 ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 9.sp)
                                 }
-                                NeonCard("PUSAT AKSI DIAGNOSTIK") {
-                                    Text("Pilih fungsi pemeriksaan. Mode PS3, PS4, dan PS5 tersedia pada navigasi di atas.", color = Muted, fontSize = 10.sp)
+                                NeonCard("IDENTITAS & HASIL INPUT") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("TOMBOL TERUJI", color = Muted, fontSize = 9.sp)
+                                        Text("${observedButtons.size} / ${expectedButtons.size}", color = Color(0xFF70DDF0), fontSize = 12.sp)
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { observedButtons.size.toFloat() / expectedButtons.size.coerceAtLeast(1) },
+                                        Modifier.fillMaxWidth(),
+                                        color = Color(0xFF39BFD8),
+                                        trackColor = Color(0xFF26364A)
+                                    )
+                                    Text(controllerIdentityDetail, color = Muted, fontSize = 9.sp)
+                                    Text(controllerHardwareId, color = Muted, fontSize = 9.sp)
+                                    Text("Input terakhir: $lastInput", color = Color(0xFFB9C9DD), fontSize = 10.sp)
+                                    OutlinedButton(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF326B85))) {
+                                        Text("MULAI TES SEMUA TOMBOL")
+                                    }
+                                }
+                                NeonCard("AKSI CEPAT") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(onClick = { testControllerVibration() }, modifier = Modifier.weight(1f)) {
-                                            Text("GETARAN", fontSize = 10.sp)
-                                        }
-                                        OutlinedButton(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) {
-                                            Text("TOUCHPAD", fontSize = 10.sp)
-                                        }
+                                        OutlinedButton(onClick = { testControllerVibration() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("GETARAN", fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { page = "TES PS5" }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("TOUCHPAD", fontSize = 10.sp) }
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, modifier = Modifier.weight(1f)) {
-                                            Text("RIWAYAT", fontSize = 10.sp)
-                                        }
-                                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.weight(1f)) {
-                                            Text("EKSPOR PDF", fontSize = 10.sp)
-                                        }
+                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("RIWAYAT", fontSize = 10.sp) }
+                                        Button(onClick = { saveAndExportReport() }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17627A), contentColor = Color.White)) { Text("EKSPOR PDF", fontSize = 10.sp) }
                                     }
                                 }
-                                NeonCard("DONASI • DUKUNG DS GAME") {
-                                    Text("Donasi sukarela untuk mendukung pengembangan DS GAME Stick Diagnostic.", color = Muted, fontSize = 10.sp)
-                                    Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 11.sp)
-                                    OutlinedButton(
-                                        onClick = { showDonationDialog = true },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF63DDF5)),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B91B8))
-                                    ) {
-                                        Text("♡  DONASI SEKARANG • QRIS")
+                                NeonCard("DUKUNG DS GAME") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Dukung pengembangan aplikasi secara sukarela.", color = Muted, fontSize = 10.sp)
+                                            Text("QRIS • DS GAME", color = Color(0xFF70DDF0), fontSize = 10.sp)
+                                        }
+                                        OutlinedButton(onClick = { showDonationDialog = true }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF326B85))) { Text("DONASI", fontSize = 10.sp) }
                                     }
                                 }
                             } else {
