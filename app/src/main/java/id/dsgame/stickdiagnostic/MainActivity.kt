@@ -262,7 +262,11 @@ class MainActivity : ComponentActivity() {
                                         Text("KONEKSI PERANGKAT", color = Color(0xFFB9C9DD), fontSize = 9.sp, letterSpacing = 1.sp)
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                             ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
-                                            ConnectionMiniStatus("USB OTG", if (usbStatus.startsWith("Perangkat USB host terdeteksi")) "ADA USB" else "KOSONG", usbStatus.startsWith("Perangkat USB host terdeteksi"), Modifier.weight(1f))
+                                            ConnectionMiniStatus("USB / HID", when {
+                                                usbStatus.startsWith("Perangkat USB host terdeteksi") -> "ADA USB"
+                                                usbStatus.startsWith("Input HID eksternal aktif") -> "HID AKTIF"
+                                                else -> "KOSONG"
+                                            }, usbStatus.startsWith("Perangkat USB host terdeteksi") || usbStatus.startsWith("Input HID eksternal aktif"), Modifier.weight(1f))
                                             ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "AKTIF" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -420,10 +424,15 @@ class MainActivity : ComponentActivity() {
     private fun refreshUsbStatus() {
         val manager = getSystemService(USB_SERVICE) as UsbManager
         val devices = manager.deviceList.values.toList()
-        usbStatus = if (devices.isEmpty()) {
-            "USB data belum terdeteksi. Ini bukan bukti stik rusak atau tidak bisa dipakai. Untuk stik PS4 KW yang hanya terbaca melalui Bluetooth, lanjutkan pengujian lewat Bluetooth."
-        } else {
-            "Perangkat USB host terdeteksi (belum tentu gamepad): " + devices.joinToString("; ") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+        val activeExternalInput = activeInputDevice?.takeIf { it.isExternal && !it.isVirtual }
+        usbStatus = when {
+            devices.isNotEmpty() ->
+                "Perangkat USB host terdeteksi (belum tentu gamepad): " +
+                    devices.joinToString("; ") { device -> "${device.deviceName} (VID ${device.vendorId}, PID ${device.productId})" }
+            activeExternalInput != null ->
+                "Input HID eksternal aktif: ${activeExternalInput.name}. Android menerima input, tetapi jalur USB/Bluetooth tidak dapat dipastikan dari daftar USB."
+            else ->
+                "Belum ada perangkat USB atau input HID eksternal yang terdeteksi."
         }
     }
 
@@ -521,6 +530,9 @@ class MainActivity : ComponentActivity() {
             updateControllerBattery(device)
             updateControllerIdentity(device)
         }
+        // UsbManager tidak selalu mencantumkan HID yang sudah diterima Android.
+        // Perbarui status berdasarkan input eksternal tanpa mengklaim transport USB.
+        refreshUsbStatus()
     }
 
     private fun refreshConnectedControllers() {
