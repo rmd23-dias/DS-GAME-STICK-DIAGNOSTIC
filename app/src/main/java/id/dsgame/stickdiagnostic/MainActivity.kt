@@ -368,6 +368,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Fallback untuk stik KW yang setelah enumerasi ulang USB dilaporkan Android
+     * sebagai perangkat keyboard-like (contoh nama: Xbox 360 Controller).
+     * Nama hanya dipakai untuk klasifikasi input, bukan bukti keaslian perangkat.
+     */
+    private fun isLikelyControllerDevice(device: InputDevice): Boolean {
+        val identity = (device.name + " " + device.descriptor).lowercase(Locale.US)
+        val hints = listOf(
+            "controller", "gamepad", "joystick", "xbox",
+            "playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5"
+        )
+        return hints.any { identity.contains(it) }
+    }
+
     private fun refreshConnectedControllers() {
         val devices = mutableListOf<InputDevice>()
         InputDevice.getDeviceIds().forEach { deviceId ->
@@ -377,7 +391,7 @@ class MainActivity : ComponentActivity() {
                 val isGamepad = (sourceMask and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
                 val isJoystick = (sourceMask and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
                 val isDpad = (sourceMask and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
-                if (isGamepad || isJoystick || isDpad) devices.add(device)
+                if (isGamepad || isJoystick || isDpad || isLikelyControllerDevice(device)) devices.add(device)
             }
         }
         if (devices.isNotEmpty()) {
@@ -662,7 +676,7 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_13, KeyEvent.KEYCODE_BUTTON_14,
             KeyEvent.KEYCODE_BUTTON_15, KeyEvent.KEYCODE_BUTTON_16
         )
-        return event.device != null && (sourceMatch || knownPadKey)
+        return event.device != null && (sourceMatch || knownPadKey || isLikelyControllerDevice(event.device))
     }
 
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
