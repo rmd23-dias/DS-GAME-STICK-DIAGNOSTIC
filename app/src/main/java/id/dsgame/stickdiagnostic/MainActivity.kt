@@ -312,11 +312,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (devices.isNotEmpty()) {
-            val selectedDevice = devices.first()
-            if (activeInputDevice?.id != selectedDevice.id) {
-                activeInputDevice = selectedDevice
-                loadControllerCalibration()
-            }
+            // Pertahankan perangkat aktif bila masih terdaftar. Setelah USB reconnect,
+            // Android dapat membuat ulang objek InputDevice dengan ID yang sama.
+            val selectedDevice = devices.firstOrNull { it.id == activeInputDevice?.id } ?: devices.first()
+            val deviceChanged = activeInputDevice?.id != selectedDevice.id
+            // Selalu perbarui referensi objek; jangan menyimpan InputDevice lama.
+            activeInputDevice = selectedDevice
+            if (deviceChanged) loadControllerCalibration()
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
         } else {
