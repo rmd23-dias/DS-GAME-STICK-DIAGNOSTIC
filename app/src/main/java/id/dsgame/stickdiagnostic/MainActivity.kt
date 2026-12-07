@@ -337,25 +337,25 @@ class MainActivity : ComponentActivity() {
 
     private fun buildForensicSnapshot(): String {
         val out = StringBuilder()
-        out.append("WAKTU: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())).append("\\n")
+        out.append("WAKTU: ").append(SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())).append("\n")
         val inputIds = InputDevice.getDeviceIds()
-        out.append("INPUT DEVICE COUNT: ").append(inputIds.size).append("\\n")
-        inputIds.forEach { id -> out.append("INPUT: ").append(deviceDiagnostic(InputDevice.getDevice(id))).append("\\n") }
+        out.append("INPUT DEVICE COUNT: ").append(inputIds.size).append("\n")
+        inputIds.forEach { id -> out.append("INPUT: ").append(deviceDiagnostic(InputDevice.getDevice(id))).append("\n") }
         val manager = getSystemService(USB_SERVICE) as UsbManager
         val usbDevices = manager.deviceList.values.toList()
-        out.append("USB HOST COUNT: ").append(usbDevices.size).append("\\n")
+        out.append("USB HOST COUNT: ").append(usbDevices.size).append("\n")
         usbDevices.forEach { d ->
             out.append("USB: name=").append(d.deviceName).append(" vid=0x").append(d.vendorId.toString(16)).append(" pid=0x").append(d.productId.toString(16))
                 .append(" class=").append(d.deviceClass).append("/").append(d.deviceSubclass).append("/").append(d.deviceProtocol)
-                .append(" interfaces=").append(d.interfaceCount).append("\\n")
+                .append(" interfaces=").append(d.interfaceCount).append("\n")
             for (i in 0 until d.interfaceCount) {
                 val intf = d.getInterface(i)
                 out.append(" IF").append(i).append(" id=").append(intf.id).append(" class=").append(intf.interfaceClass).append("/").append(intf.interfaceSubclass).append("/").append(intf.interfaceProtocol)
-                    .append(" endpoints=").append(intf.endpointCount).append("\\n")
+                    .append(" endpoints=").append(intf.endpointCount).append("\n")
                 for (e in 0 until intf.endpointCount) {
                     val ep = intf.getEndpoint(e)
                     out.append("  EP").append(e).append(" addr=0x").append(ep.address.toString(16)).append(" dir=").append(ep.direction)
-                        .append(" type=").append(ep.type).append(" maxPacket=").append(ep.maxPacketSize).append("\\n")
+                        .append(" type=").append(ep.type).append(" maxPacket=").append(ep.maxPacketSize).append("\n")
                 }
             }
         }
