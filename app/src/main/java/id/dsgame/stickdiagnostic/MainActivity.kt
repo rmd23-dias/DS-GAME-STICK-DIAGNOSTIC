@@ -1,6 +1,7 @@
 package id.dsgame.stickdiagnostic
 
 import android.os.Bundle
+import android.bluetooth.BluetoothAdapter
 import android.os.Build
 import android.os.Handler
 import android.os.VibrationEffect
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
     private var touchpadPosition by mutableStateOf("X: - | Y: -")
     private var vibrationStatus by mutableStateOf("Belum diuji")
     private var usbStatus by mutableStateOf("Belum diperiksa")
+    private var bluetoothStatus by mutableStateOf("MEMERIKSA...")
     private var lastInput by mutableStateOf("Hubungkan stik melalui USB OTG atau Bluetooth")
     private var leftX by mutableFloatStateOf(0f)
     private var leftY by mutableFloatStateOf(0f)
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         refreshConnectedControllers()
         refreshUsbStatus()
+        refreshBluetoothStatus()
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
         loadSavedReports()
         val calibrationPrefs = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
@@ -186,8 +189,9 @@ class MainActivity : ComponentActivity() {
                                 NeonCard("STATUS KONEKSI") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("BLUETOOTH", color = Muted, fontSize = 9.sp)
-                                            Text(if (controllerStatus != "Belum ada stik terdeteksi") "TERHUBUNG" else "MENUNGGU", color = if (controllerStatus != "Belum ada stik terdeteksi") Color(0xFF4CF28B) else Color(0xFFFFD34E), fontSize = 12.sp)
+                                            Text("BLUETOOTH HP", color = Muted, fontSize = 9.sp)
+                                            Text(bluetoothStatus, color = if (bluetoothStatus == "AKTIF") Color(0xFF4CF28B) else Color(0xFFFF5968), fontSize = 12.sp)
+                                            Text("Status stik terpisah", color = Muted, fontSize = 8.sp)
                                         }
                                         Column(Modifier.weight(1f)) {
                                             Text("USB OTG", color = Muted, fontSize = 9.sp)
@@ -195,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                                             Text("VERSI", color = Muted, fontSize = 9.sp)
-                                            Text("1.1.2", color = Color(0xFF39DFFF), fontSize = 13.sp)
+                                            Text("1.4.0", color = Color(0xFF39DFFF), fontSize = 13.sp)
                                         }
                                     }
                                     Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else controllerStatus, color = Color.White, fontSize = 11.sp)
@@ -325,6 +329,19 @@ class MainActivity : ComponentActivity() {
         val inputManager = getSystemService(INPUT_SERVICE) as InputManager
         inputManager.unregisterInputDeviceListener(inputDeviceListener)
         super.onPause()
+    }
+
+    private fun refreshBluetoothStatus() {
+        bluetoothStatus = try {
+            val adapter = BluetoothAdapter.getDefaultAdapter()
+            when {
+                adapter == null -> "TIDAK TERSEDIA"
+                adapter.isEnabled -> "AKTIF"
+                else -> "MATI"
+            }
+        } catch (_: SecurityException) {
+            "IZIN DIPERLUKAN"
+        }
     }
 
     private fun refreshUsbStatus() {
