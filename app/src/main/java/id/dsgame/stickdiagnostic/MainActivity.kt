@@ -227,11 +227,11 @@ class MainActivity : ComponentActivity() {
                             if (page == "DASHBOARD") {
                                 NeonCard("STATUS KONEKSI STIK") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "AKTIF", Modifier.weight(1f))
-                                        ConnectionMiniStatus("USB OTG", usbStatus, usbStatus.contains("terdeteksi", true) || usbStatus.contains("terhubung", true), Modifier.weight(1f))
+                                        ConnectionMiniStatus("RADIO BLUETOOTH", bluetoothStatus, bluetoothStatus == "NYALA", Modifier.weight(1f))
+                                        ConnectionMiniStatus("USB OTG", if (usbStatus.startsWith("Perangkat USB host terdeteksi")) "ADA PERANGKAT" else "KOSONG", usbStatus.startsWith("Perangkat USB host terdeteksi"), Modifier.weight(1f))
                                         ConnectionMiniStatus("STIK FISIK", if (physicalControllerConnected) "TERDETEKSI" else "MENUNGGU", physicalControllerConnected, Modifier.weight(1f))
                                     }
-                                    Text("VERSI APLIKASI  •  1.4.2", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
+                                    Text("VERSI APLIKASI  •  1.4.3", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
                                     Text(if (physicalControllerConnected) controllerName else "Belum ada stik fisik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
@@ -375,7 +375,7 @@ class MainActivity : ComponentActivity() {
                 val adapter = BluetoothAdapter.getDefaultAdapter()
                 when {
                     adapter == null -> "TIDAK TERSEDIA"
-                    adapter.isEnabled -> "AKTIF"
+                    adapter.isEnabled -> "NYALA"
                     else -> "MATI"
                 }
             }
