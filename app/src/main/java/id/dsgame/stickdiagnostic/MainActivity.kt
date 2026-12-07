@@ -665,6 +665,33 @@ class MainActivity : ComponentActivity() {
         else -> "KEY " + code
     }
 
+    /**
+     * Fallback untuk controller KW yang mengirim MotionEvent dengan source mask
+     * tidak konsisten. Motion range perangkat juga dipakai untuk mengenali
+     * joystick/gamepad, tanpa menganggap mouse atau touchpad sebagai stik.
+     */
+    private fun isControllerMotionEvent(event: MotionEvent): Boolean {
+        val device = event.device ?: return false
+        val source = event.source or device.sources
+        val sourceMatch =
+            (source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK) ||
+            (source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD) ||
+            (source and InputDevice.SOURCE_DPAD == InputDevice.SOURCE_DPAD)
+        if (sourceMatch) return true
+
+        val controllerAxes = setOf(
+            MotionEvent.AXIS_X, MotionEvent.AXIS_Y,
+            MotionEvent.AXIS_RX, MotionEvent.AXIS_RY,
+            MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ,
+            MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y,
+            MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER,
+            MotionEvent.AXIS_BRAKE, MotionEvent.AXIS_GAS
+        )
+        return device.motionRanges.any { it.axis in controllerAxes } &&
+            !event.isFromSource(InputDevice.SOURCE_MOUSE) &&
+            !event.isFromSource(InputDevice.SOURCE_TOUCHPAD)
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
@@ -672,7 +699,7 @@ class MainActivity : ComponentActivity() {
             lastInput = "Aktivitas touchpad/pointer"
             return true
         }
-        if (event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_DPAD)) {
+        if (isControllerMotionEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             // Beberapa stik KW mengirim D-pad sebagai hat axis, bukan KeyEvent.
