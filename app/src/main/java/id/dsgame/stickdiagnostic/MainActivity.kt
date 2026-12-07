@@ -697,7 +697,8 @@ class MainActivity : ComponentActivity() {
     // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val dev = event.device
-        if (dev != null && (isLikelyControllerDevice(dev) || (event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_DPAD) != 0)) {
+        val controllerSource = event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_DPAD)
+        if (dev != null && (isLikelyControllerDevice(dev) || controllerSource != 0)) {
             traceInput("KEY action=${event.action} code=${event.keyCode} src=${event.source} id=${dev.id} name=${dev.name} vid=${dev.vendorId} pid=${dev.productId} repeat=${event.repeatCount}")
         }
         if (isControllerEvent(event)) {
