@@ -30,6 +30,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,10 +46,23 @@ private val Purple = Color(0xFFBBA7FF)
 private val Muted = Color(0xFF9AA7C5)
 
 class MainActivity : ComponentActivity() {
+    private val inputRefreshHandler = Handler(Looper.getMainLooper())
+    private val delayedRemovalCheck = Runnable { refreshConnectedControllers() }
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
-        override fun onInputDeviceAdded(deviceId: Int) { refreshConnectedControllers() }
-        override fun onInputDeviceChanged(deviceId: Int) { refreshConnectedControllers() }
-        override fun onInputDeviceRemoved(deviceId: Int) { refreshConnectedControllers() }
+        override fun onInputDeviceAdded(deviceId: Int) {
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            refreshConnectedControllers()
+        }
+        override fun onInputDeviceChanged(deviceId: Int) {
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            refreshConnectedControllers()
+        }
+        override fun onInputDeviceRemoved(deviceId: Int) {
+            // Android บางรุ่นรายงาน remove/add ติดกันขณะ USB HID กำลังเริ่มต้น
+            // หน่วงการตัดสถานะ agar koneksi singkat tidak menghapus hasil tes.
+            inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
+            inputRefreshHandler.postDelayed(delayedRemovalCheck, 900L)
+        }
     }
     private var controllerStatus by mutableStateOf("Belum ada stik terdeteksi")
     private var controllerName by mutableStateOf("-")
@@ -123,63 +137,85 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 Surface(Modifier.fillMaxSize(), color = Navy) {
-                    Column(Modifier.fillMaxSize().padding(12.dp)) {
+                    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF080D1D), Color(0xFF101A32), Color(0xFF080D1D)))).padding(horizontal = 14.dp, vertical = 12.dp)) {
                         DSBrandHeader(connected = controllerStatus != "Belum ada stik terdeteksi", deviceName = controllerName)
                         Spacer(Modifier.height(10.dp))
                         DSNavigationBar(selected = page, onSelect = { page = it })
                         Spacer(Modifier.height(8.dp))
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
-                                DashboardHeroCard(
-                                    connected = controllerStatus != "Belum ada stik terdeteksi",
-                                    deviceName = controllerName,
-                                    status = controllerStatus,
-                                    lastInput = lastInput
-                                )
-                                Text("PILIH MODE PEMERIKSAAN", color = Color(0xFF7DDFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    DashboardModeCard("PLAYSTATION 3", "DualShock 3 & stik KW", Color(0xFF35D9FF), Modifier.weight(1f)) { page = "TES PS3" }
-                                    DashboardModeCard("PLAYSTATION 4", "DualShock 4 & stik KW", Color(0xFFB69BFF), Modifier.weight(1f)) { page = "TES PS4" }
+                                NeonCard("DS GAME • STICK DIAGNOSTIC") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("TEST • CHECK • FIX", color = Color(0xFF39DFFF), fontSize = 11.sp, letterSpacing = 1.5.sp)
+                                            Text("PUSAT DIAGNOSTIK STIK", color = Color.White, fontSize = 17.sp)
+                                            Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 10.sp)
+                                        }
+                                        Image(painter = painterResource(id = R.drawable.ic_ds_game), contentDescription = "Logo DS GAME", modifier = Modifier.size(58.dp))
+                                    }
                                 }
-                                DashboardModeCard("PLAYSTATION 5", "DualSense & stik kompatibel • Bluetooth / USB", Color(0xFFFF668E), Modifier.fillMaxWidth()) { page = "TES PS5" }
-                                NeonCard("RINGKASAN DIAGNOSTIK") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Column {
-                                            Text("TOMBOL TERUJI", color = Muted, fontSize = 9.sp)
-                                            Text("${observedButtons.size}/${expectedButtons.size}", color = Color.White, fontSize = 24.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    DashboardModeCard("PS3", "DualShock 3", Color(0xFF38CFFF), Modifier.weight(1f)) { page = "TES PS3" }
+                                    DashboardModeCard("PS4", "DualShock 4", Color(0xFF287BFF), Modifier.weight(1f)) { page = "TES PS4" }
+                                    DashboardModeCard("PS5", "DualSense", Color(0xFF168CFF), Modifier.weight(1f)) { page = "TES PS5" }
+                                }
+                                NeonCard("STATUS KONEKSI") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("BLUETOOTH", color = Muted, fontSize = 9.sp)
+                                            Text(if (controllerStatus != "Belum ada stik terdeteksi") "TERHUBUNG" else "MENUNGGU", color = if (controllerStatus != "Belum ada stik terdeteksi") Color(0xFF4CF28B) else Color(0xFFFFD34E), fontSize = 12.sp)
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text("USB OTG", color = Muted, fontSize = 9.sp)
+                                            Text(usbStatus, color = Color.White, fontSize = 10.sp, maxLines = 2)
                                         }
                                         Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                            Text("LAPORAN TERSIMPAN", color = Muted, fontSize = 9.sp)
-                                            Text("${savedReports.size}/20", color = Color(0xFF5CEBFF), fontSize = 24.sp)
+                                            Text("VERSI", color = Muted, fontSize = 9.sp)
+                                            Text("1.1.2", color = Color(0xFF39DFFF), fontSize = 13.sp)
                                         }
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { observedButtons.size.toFloat() / expectedButtons.size.coerceAtLeast(1) },
-                                        modifier = Modifier.fillMaxWidth().height(7.dp),
-                                        color = Color(0xFF39DFFF),
-                                        trackColor = Color(0xFF293754)
-                                    )
-                                    Text("Analog kiri  X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Muted, fontSize = 11.sp)
-                                    Text("Analog kanan X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Muted, fontSize = 11.sp)
-                                    Text("Kalibrasi: $calibrationStatus", color = Color.White, fontSize = 10.sp)
-                                    Button(onClick = { saveAndExportReport() }, modifier = Modifier.fillMaxWidth()) { Text("SIMPAN & EKSPOR LAPORAN PDF") }
+                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else controllerStatus, color = Color.White, fontSize = 11.sp)
                                 }
-                                NeonCard("RIWAYAT PEMERIKSAAN") {
-                                    Text("Laporan terbaru tersimpan otomatis di perangkat ini.", color = Muted, fontSize = 10.sp)
-                                    Text("Jumlah laporan: ${savedReports.size}/20", color = Color(0xFF5CEBFF), fontSize = 11.sp)
-                                    if (savedReports.isEmpty()) {
-                                        Text("Belum ada laporan. Jalankan tes stik lalu simpan hasilnya.", color = Muted, fontSize = 11.sp)
-                                    } else {
-                                        savedReports.take(4).forEachIndexed { index, entry ->
-                                            TextButton(onClick = { selectedReport = entry.second }, modifier = Modifier.fillMaxWidth()) {
-                                                Text("BUKA LAPORAN ${index + 1}  •  ${entry.first.removePrefix("report_")}", color = Color(0xFF5CEBFF), fontSize = 10.sp)
-                                            }
-                                        }
+                                NeonCard("STATUS TOMBOL • ${observedButtons.size}/${expectedButtons.size} TERUJI") {
+                                    GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
+                                    Text("Tombol menyala saat input terdeteksi • Input terakhir: $lastInput", color = Muted, fontSize = 9.sp)
+                                    Button(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("MULAI TES SEMUA TOMBOL")
                                     }
                                 }
-                                NeonCard("DUKUNG DS GAME") {
-                                    Text("Donasi bersifat sukarela. Semua fitur pemeriksaan tetap bisa digunakan tanpa donasi.", color = Muted, fontSize = 11.sp)
-                                    Text("QRIS merchant asli akan dipasang setelah gambar QRIS DS GAME tersedia dan diuji pindai.", color = Color(0xFFFFD36B), fontSize = 10.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    NeonCard("ANALOG KIRI", Modifier.weight(1f)) {
+                                        AnalogStickPad("KIRI", correctAxis(rawLeftX, centerLeftX), correctAxis(rawLeftY, centerLeftY))
+                                        Text("X ${fmt(leftX)}  •  Y ${fmt(leftY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    }
+                                    NeonCard("ANALOG KANAN", Modifier.weight(1f)) {
+                                        AnalogStickPad("KANAN", correctAxis(rawRightX, centerRightX), correctAxis(rawRightY, centerRightY))
+                                        Text("X ${fmt(rightX)}  •  Y ${fmt(rightY)}", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    }
+                                }
+                                NeonCard("TEKANAN L2 / R2") {
+                                    AxisCard("L2 • TEKANAN", l2, true)
+                                    AxisCard("R2 • TEKANAN", r2, true)
+                                    Text("Puncak L2 ${(l2Peak * 100).toInt()}%  •  R2 ${(r2Peak * 100).toInt()}%", color = Muted, fontSize = 10.sp)
+                                }
+                                NeonCard("MENU PENGUJIAN") {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Button(onClick = { page = "TES PS3" }, modifier = Modifier.weight(1f)) { Text("TES PS3", fontSize = 10.sp) }
+                                        Button(onClick = { page = "TES PS4" }, modifier = Modifier.weight(1f)) { Text("TES PS4", fontSize = 10.sp) }
+                                        Button(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TES PS5", fontSize = 10.sp) }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        OutlinedButton(onClick = { testControllerVibration() }, modifier = Modifier.weight(1f)) { Text("GETARAN", fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { page = "TES PS5" }, modifier = Modifier.weight(1f)) { Text("TOUCHPAD", fontSize = 10.sp) }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, modifier = Modifier.weight(1f)) { Text("RIWAYAT", fontSize = 10.sp) }
+                                        Button(onClick = { saveAndExportReport() }, modifier = Modifier.weight(1f)) { Text("SIMPAN PDF", fontSize = 10.sp) }
+                                    }
+                                }
+                                NeonCard("DONASI • DUKUNG DS GAME") {
+                                    Text("Donasi sukarela untuk mendukung pengembangan DS GAME Stick Diagnostic.", color = Muted, fontSize = 10.sp)
+                                    Text("Created by RMD", color = Color(0xFFFFD34E), fontSize = 11.sp)
                                 }
                             } else {
                                 Text(when (page) {
@@ -232,7 +268,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.1.1", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.1.2", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -276,11 +312,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (devices.isNotEmpty()) {
-            val selectedDevice = devices.first()
-            if (activeInputDevice?.id != selectedDevice.id) {
-                activeInputDevice = selectedDevice
-                loadControllerCalibration()
-            }
+            // Pertahankan perangkat aktif bila masih terdaftar. Setelah USB reconnect,
+            // Android dapat membuat ulang objek InputDevice dengan ID yang sama.
+            val selectedDevice = devices.firstOrNull { it.id == activeInputDevice?.id } ?: devices.first()
+            val deviceChanged = activeInputDevice?.id != selectedDevice.id
+            // Selalu perbarui referensi objek; jangan menyimpan InputDevice lama.
+            activeInputDevice = selectedDevice
+            if (deviceChanged) loadControllerCalibration()
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
         } else {
@@ -551,6 +589,42 @@ class MainActivity : ComponentActivity() {
         return event.device != null && (sourceMatch || knownPadKey)
     }
 
+    // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
+    // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isControllerEvent(event)) {
+            controllerStatus = "STIK TERHUBUNG"
+            controllerName = event.device?.name ?: "Gamepad"
+            if (activeInputDevice?.id != event.device?.id) {
+                activeInputDevice = event.device
+                loadControllerCalibration()
+            }
+            val label = buttonName(event.keyCode)
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (!pressedButtons.contains(label)) pressedButtons.add(label)
+                    if (event.repeatCount == 0) {
+                        markButtonObserved(label)
+                        val rawEvent = "$label (kode ${event.keyCode}, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
+                        if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) {
+                            rawButtonEvents.add(rawEvent)
+                            while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0)
+                        }
+                        lastInput = "Tombol ditekan: $label • keyCode ${event.keyCode}"
+                    }
+                }
+                KeyEvent.ACTION_UP -> {
+                    pressedButtons.remove(label)
+                    lastInput = "Tombol dilepas: $label"
+                }
+            }
+            // Konsumsi event gamepad agar D-pad/tombol tidak mengubah fokus,
+            // menekan tombol menu, atau berpindah halaman Compose.
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
@@ -651,9 +725,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun trigger(event: MotionEvent, primary: Int, fallback: Int): Float {
-        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
-        val selected = if (primary in ranges) primary else fallback
-        return event.getAxisValue(selected).coerceIn(0f, 1f)
+        // DualSense dan beberapa gamepad Android dapat melaporkan trigger
+        // dengan rentang 0..1 atau -1..1. Normalisasi memakai rentang asli
+        // perangkat agar pembacaan tekanan selalu konsisten dari 0% sampai 100%.
+        val motionRanges = event.device?.motionRanges.orEmpty()
+        val selectedRange = motionRanges.firstOrNull { it.axis == primary }
+            ?: motionRanges.firstOrNull { it.axis == fallback }
+            ?: return 0f
+        val min = selectedRange.min
+        val max = selectedRange.max
+        val raw = event.getAxisValue(selectedRange.axis)
+        if (max <= min) return raw.coerceIn(0f, 1f)
+        return ((raw - min) / (max - min)).coerceIn(0f, 1f)
     }
 }
 
@@ -699,19 +782,19 @@ private fun DashboardHeroCard(connected: Boolean, deviceName: String, status: St
 private fun DashboardModeCard(title: String, subtitle: String, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 142.dp),
+        modifier = modifier.heightIn(min = 126.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF121D35)),
         border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.65f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(Modifier.size(34.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(11.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Text(when { title.contains("3") -> "03"; title.contains("4") -> "04"; else -> "05" }, color = accent, fontSize = 14.sp)
             }
-            Text(title, color = Color.White, fontSize = 12.sp, letterSpacing = 0.4.sp, maxLines = 1)
-            Text(subtitle, color = Muted, fontSize = 9.sp, maxLines = 2)
-            Text("MULAI PEMERIKSAAN  ›", color = accent, fontSize = 9.sp, letterSpacing = 0.3.sp)
+            Text(title, color = Color.White, fontSize = 11.sp, letterSpacing = 0.5.sp, maxLines = 1)
+            Text(subtitle, color = Muted, fontSize = 10.sp, maxLines = 2)
+            Text("BUKA PEMERIKSAAN  →", color = accent, fontSize = 9.sp, letterSpacing = 0.5.sp)
         }
     }
 }
