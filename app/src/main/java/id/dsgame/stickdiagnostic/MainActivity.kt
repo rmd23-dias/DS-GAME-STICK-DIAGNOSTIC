@@ -47,7 +47,7 @@ import kotlin.math.PI
 
 private val Navy = Color(0xFF080D1D)
 private val Panel = Color(0xFF151D35)
-private val Purple = Color(0xFFBBA7FF)
+private val Purple = Color(0xFFFF4568)
 private val Muted = Color(0xFF9AA7C5)
 
 class MainActivity : ComponentActivity() {
@@ -175,22 +175,13 @@ class MainActivity : ComponentActivity() {
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScrollState), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (page == "DASHBOARD") {
                                 NeonCard("STATUS KONEKSI STIK") {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("BLUETOOTH HP", color = Muted, fontSize = 9.sp)
-                                            Text(bluetoothStatus, color = if (bluetoothStatus == "AKTIF") Color(0xFF4CF28B) else Color(0xFFFF5968), fontSize = 12.sp)
-                                            Text("Radio Bluetooth HP", color = Muted, fontSize = 8.sp)
-                                        }
-                                        Column(Modifier.weight(1f)) {
-                                            Text("USB OTG", color = Muted, fontSize = 9.sp)
-                                            Text(usbStatus, color = Color.White, fontSize = 10.sp, maxLines = 2)
-                                        }
-                                        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                                            Text("VERSI", color = Muted, fontSize = 9.sp)
-                                            Text("1.4.0", color = Color(0xFF39DFFF), fontSize = 13.sp)
-                                        }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                        ConnectionMiniStatus("BLUETOOTH HP", bluetoothStatus, bluetoothStatus == "AKTIF", Modifier.weight(1f))
+                                        ConnectionMiniStatus("USB OTG", usbStatus, usbStatus.contains("terdeteksi", true) || usbStatus.contains("terhubung", true), Modifier.weight(1f))
+                                        ConnectionMiniStatus("STIK", if (controllerStatus != "Belum ada stik terdeteksi") "TERDETEKSI" else "MENUNGGU", controllerStatus != "Belum ada stik terdeteksi", Modifier.weight(1f))
                                     }
-                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") "STIK TERDETEKSI • $controllerName" else "STIK: BELUM TERHUBUNG", color = if (controllerStatus != "Belum ada stik terdeteksi") Color(0xFF4CF28B) else Color(0xFFFFD36B), fontSize = 11.sp)
+                                    Text("VERSI APLIKASI  •  1.4.0", color = Color(0xFF39DFFF), fontSize = 9.sp, letterSpacing = 0.8.sp)
+                                    Text(if (controllerStatus != "Belum ada stik terdeteksi") controllerName else "Belum ada stik yang terhubung", color = Color.White, fontSize = 12.sp, maxLines = 1)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text("BATERAI STIK", color = Muted, fontSize = 9.sp)
@@ -1010,7 +1001,7 @@ private fun DSBrandHeader(connected: Boolean, deviceName: String) {
             }
             Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                 Surface(shape = RoundedCornerShape(30.dp), color = if (connected) Color(0xFF123E38) else Color(0xFF46391D)) {
-                    Text(if (connected) "● ONLINE" else "● STANDBY", Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    Text(if (connected) "● STIK AKTIF" else "● STANDBY", Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                         color = if (connected) Color(0xFF5CF2B2) else Color(0xFFFFD36B), fontSize = 9.sp)
                 }
                 Spacer(Modifier.height(5.dp))
@@ -1043,6 +1034,21 @@ private fun DSNavigationBar(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
+private fun ConnectionMiniStatus(label: String, value: String, active: Boolean, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1428)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (active) Color(0xFF245E75) else Color(0xFF34415D))) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(label, color = Muted, fontSize = 8.sp, maxLines = 1)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(6.dp).background(if (active) Color(0xFF4CF28B) else Color(0xFFFF5968), RoundedCornerShape(50)))
+                Text(value, color = if (active) Color(0xFF4CF28B) else Color(0xFFFF8A98), fontSize = 9.sp, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
 private fun InfoCard(title: String, body: String) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
         Column(Modifier.padding(15.dp)) { Text(title, color = Purple, fontSize = 11.sp); Spacer(Modifier.height(6.dp)); Text(body, color = Color.White, fontSize = 14.sp) }
@@ -1065,10 +1071,10 @@ private fun AxisCard(title: String, value: Float, isTrigger: Boolean = false) {
  
 @Composable
 private fun NeonCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B32)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF28395F)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF111B32)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF304A78)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Box(Modifier.width(4.dp).height(18.dp).background(Color(0xFF27DFFF), RoundedCornerShape(4.dp)))
+                Box(Modifier.width(4.dp).height(18.dp).background(Brush.verticalGradient(listOf(Color(0xFF27DFFF), Color(0xFFFF4568))), RoundedCornerShape(4.dp)))
                 Spacer(Modifier.width(9.dp))
                 Text(title, color = Color(0xFFE0E8FF), fontSize = 12.sp, letterSpacing = 1.sp)
             }
