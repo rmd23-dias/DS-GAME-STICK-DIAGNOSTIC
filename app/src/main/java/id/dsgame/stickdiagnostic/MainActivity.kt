@@ -574,6 +574,33 @@ class MainActivity : ComponentActivity() {
         return event.device != null && (sourceMatch || knownPadKey)
     }
 
+    // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
+    // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isControllerEvent(event)) {
+            controllerStatus = "STIK TERHUBUNG"
+            controllerName = event.device?.name ?: "Gamepad"
+            if (activeInputDevice?.id != event.device?.id) {
+                activeInputDevice = event.device
+                loadControllerCalibration()
+            }
+            val label = buttonName(event.keyCode)
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (!pressedButtons.contains(label)) pressedButtons.add(label)
+                    markButtonObserved(label)
+                    lastInput = "Tombol ditekan: $label"
+                }
+                KeyEvent.ACTION_UP -> {
+                    pressedButtons.remove(label)
+                    lastInput = "Tombol dilepas: $label"
+                }
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
