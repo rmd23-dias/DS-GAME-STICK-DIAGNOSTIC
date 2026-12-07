@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.3.0", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.3.3", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -426,13 +426,17 @@ class MainActivity : ComponentActivity() {
      * sebagai perangkat keyboard-like (contoh nama: Xbox 360 Controller).
      * Nama hanya dipakai untuk klasifikasi input, bukan bukti keaslian perangkat.
      */
+    // Kenali Xbox 360 dari VID/PID USB, meski nama/source Android tidak konsisten.
+    private fun isKnownXbox360Device(device: InputDevice): Boolean =
+        device.vendorId == 0x045e && device.productId == 0x028e
+
     private fun isLikelyControllerDevice(device: InputDevice): Boolean {
         val identity = (device.name + " " + device.descriptor).lowercase(Locale.US)
         val hints = listOf(
             "controller", "gamepad", "joystick", "xbox",
             "playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5"
         )
-        return hints.any { identity.contains(it) }
+        return isKnownXbox360Device(device) || hints.any { identity.contains(it) }
     }
 
     private fun refreshConnectedControllers() {
@@ -735,7 +739,7 @@ class MainActivity : ComponentActivity() {
         val externalHid = device != null && device.isExternal && !device.isVirtual &&
             ((sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD ||
              (sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD)
-        return device != null && (sourceMatch || knownPadKey || isLikelyControllerDevice(device) || externalHid)
+        return device != null && (sourceMatch || knownPadKey || isLikelyControllerDevice(device) || isKnownXbox360Device(device) || externalHid)
     }
 
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
