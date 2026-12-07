@@ -693,14 +693,20 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_13, KeyEvent.KEYCODE_BUTTON_14,
             KeyEvent.KEYCODE_BUTTON_15, KeyEvent.KEYCODE_BUTTON_16
         )
-        return event.device != null && (sourceMatch || knownPadKey || isLikelyControllerDevice(event.device))
+        val device = event.device
+        // Some clone controllers/receivers are exposed as external HID keyboards.
+        // This dedicated controller tester accepts external non-virtual keyboard input too.
+        val externalHid = device != null && device.isExternal && !device.isVirtual &&
+            ((sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD ||
+             (sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD)
+        return device != null && (sourceMatch || knownPadKey || isLikelyControllerDevice(device) || externalHid)
     }
 
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
     // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.device != null && isLikelyControllerDevice(event.device)) {
-            recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} eventSource=0x${event.source.toString(16)} ${deviceDiagnostic(event.device)}")
+        if (event.device != null && (isLikelyControllerDevice(event.device) || (event.device.isExternal && !event.device.isVirtual))) {
+            recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} eventSource=0x${event.source.toString(16)} external=${event.device.isExternal} ${deviceDiagnostic(event.device)}")
         }
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"
