@@ -51,14 +51,17 @@ class MainActivity : ComponentActivity() {
     private val delayedRemovalCheck = Runnable { refreshConnectedControllers() }
     private val inputDeviceListener = object : InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) {
+            recordDiagnosticEvent("DEVICE_ADDED ${deviceDiagnostic(InputDevice.getDevice(deviceId))}")
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceChanged(deviceId: Int) {
+            recordDiagnosticEvent("DEVICE_CHANGED ${deviceDiagnostic(InputDevice.getDevice(deviceId))}")
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
             refreshConnectedControllers()
         }
         override fun onInputDeviceRemoved(deviceId: Int) {
+            recordDiagnosticEvent("DEVICE_REMOVED id=$deviceId")
             // Android บางรุ่นรายงาน remove/add ติดกันขณะ USB HID กำลังเริ่มต้น
             // หน่วงการตัดสถานะ agar koneksi singkat tidak menghapus hasil tes.
             inputRefreshHandler.removeCallbacks(delayedRemovalCheck)
@@ -102,6 +105,17 @@ class MainActivity : ComponentActivity() {
     private val pressedButtons = mutableStateListOf<String>()
     private val observedButtons = mutableStateListOf<String>()
     private val rawButtonEvents = mutableStateListOf<String>()
+    private val diagnosticEvents = mutableStateListOf<String>()
+    private fun recordDiagnosticEvent(message: String) {
+        val stamp = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+        diagnosticEvents.add("$stamp  $message")
+        while (diagnosticEvents.size > 80) diagnosticEvents.removeAt(0)
+    }
+    private fun deviceDiagnostic(device: InputDevice?): String {
+        if (device == null) return "device=null"
+        val axes = device.motionRanges.joinToString(",") { it.axis.toString() }
+        return "id=${device.id} name=${device.name} source=0x${device.sources.toString(16)} vid=0x${device.vendorId.toString(16)} pid=0x${device.productId.toString(16)} axes=[$axes]"
+    }
     private val expectedButtons = listOf("CROSS / A", "CIRCLE / B", "SQUARE / X", "TRIANGLE / Y", "L1", "R1", "L2", "R2", "SHARE / SELECT", "OPTIONS / START", "L3", "R3", "DPAD ATAS", "DPAD BAWAH", "DPAD KIRI", "DPAD KANAN", "PS / HOME")
     private var guidedTestActive by mutableStateOf(false)
     private var guidedTestIndex by mutableIntStateOf(0)
@@ -255,6 +269,9 @@ class MainActivity : ComponentActivity() {
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
                                     Text("Teruji: ${observedButtons.size}/${expectedButtons.size}", color = Color.White)
                                     Text("Input tombol mentah: ${if (rawButtonEvents.isEmpty()) "Belum ada" else rawButtonEvents.takeLast(6).joinToString(", ")}", color = Muted, fontSize = 10.sp)
+                                    Text("LOG INPUT ANDROID (terbaru)", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    Text(if (diagnosticEvents.isEmpty()) "Belum ada event tercatat" else diagnosticEvents.takeLast(12).joinToString("\n"), color = Muted, fontSize = 9.sp)
+                                    OutlinedButton(onClick = { diagnosticEvents.clear(); recordDiagnosticEvent("LOG DIBERSIHKAN") }, modifier = Modifier.fillMaxWidth()) { Text("BERSIHKAN LOG") }
                                     Text("Belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}", color = Color(0xFFFFD34E), fontSize = 10.sp)
                                     Button(onClick = { guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, modifier = Modifier.fillMaxWidth()) { Text("MULAI TES TOMBOL") }
                                     OutlinedButton(onClick = { guidedTestActive = false }, modifier = Modifier.fillMaxWidth()) { Text("HENTIKAN TES") }
@@ -289,7 +306,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.1.2", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.3.0", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -682,6 +699,9 @@ class MainActivity : ComponentActivity() {
     // Tangkap input gamepad di level Activity sebelum Compose menerima D-pad
     // sebagai navigasi fokus. Semua menu tetap dikendalikan dengan sentuhan layar.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.device != null && isLikelyControllerDevice(event.device)) {
+            recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} eventSource=0x${event.source.toString(16)} ${deviceDiagnostic(event.device)}")
+        }
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"
             controllerName = event.device?.name ?: "Gamepad"
@@ -784,6 +804,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.device != null && isLikelyControllerDevice(event.device)) {
+            recordDiagnosticEvent("MOTION action=${event.actionMasked} source=0x${event.source.toString(16)} x=${event.x} y=${event.y} ${deviceDiagnostic(event.device)}")
+        }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
             touchpadPosition = "X: ${event.x.toInt()} | Y: ${event.y.toInt()}"
