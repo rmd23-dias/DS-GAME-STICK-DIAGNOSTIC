@@ -433,13 +433,43 @@ class MainActivity : ComponentActivity() {
     private fun isKnownXbox360Device(device: InputDevice): Boolean =
         device.vendorId == 0x045e && device.productId == 0x028e
 
+    private fun hasStandardGamepadAxes(device: InputDevice): Boolean {
+        val axes = device.motionRanges.map { it.axis }.toSet()
+        val stickAxes = setOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y,
+            MotionEvent.AXIS_RX, MotionEvent.AXIS_RY, MotionEvent.AXIS_Z,
+            MotionEvent.AXIS_RZ, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y)
+        return axes.count { it in stickAxes } >= 2
+    }
+
     private fun isLikelyControllerDevice(device: InputDevice): Boolean {
         val identity = (device.name + " " + device.descriptor).lowercase(Locale.US)
         val hints = listOf(
-            "controller", "gamepad", "joystick", "xbox",
-            "playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5"
+            "controller", "gamepad", "joystick", "xbox", "wireless",
+            "playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5",
+            "8bitdo", "gamesir", "ipega", "gulikit", "nintendo", "switch"
         )
-        return isKnownXbox360Device(device) || hints.any { identity.contains(it) }
+        // Dukungan generik untuk controller eksternal yang memakai nama nonstandar.
+        return isKnownXbox360Device(device) || hints.any { identity.contains(it) } ||
+            (device.isExternal && !device.isVirtual && hasStandardGamepadAxes(device))
+    }
+
+    private fun activateInputDevice(device: InputDevice?) {
+        val previous = activeInputDevice
+        val changed = previous?.id != device?.id || previous?.descriptor != device?.descriptor
+        activeInputDevice = device
+        if (changed) {
+            // Bersihkan tombol tertahan saat Android mengganti enumerasi HID.
+            pressedButtons.clear()
+            rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f
+            leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
+            l2 = 0f; r2 = 0f
+            device?.let { loadControllerCalibration() }
+            recordDiagnosticEvent("ACTIVE_DEVICE_SWITCH old=${previous?.name ?: "-"} new=${device?.name ?: "-"} vid=${device?.vendorId ?: 0} pid=${device?.productId ?: 0}")
+        }
+        if (device != null) {
+            updateControllerBattery(device)
+            updateControllerIdentity(device)
+        }
     }
 
     private fun refreshConnectedControllers() {
@@ -458,16 +488,12 @@ class MainActivity : ComponentActivity() {
             // Pertahankan perangkat aktif bila masih terdaftar. Setelah USB reconnect,
             // Android dapat membuat ulang objek InputDevice dengan ID yang sama.
             val selectedDevice = devices.firstOrNull { it.id == activeInputDevice?.id } ?: devices.first()
-            val deviceChanged = activeInputDevice?.id != selectedDevice.id
             // Selalu perbarui referensi objek; jangan menyimpan InputDevice lama.
-            activeInputDevice = selectedDevice
-            if (deviceChanged) loadControllerCalibration()
-            updateControllerBattery(selectedDevice)
-            updateControllerIdentity(selectedDevice)
+            activateInputDevice(selectedDevice)
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
         } else {
-            activeInputDevice = null
+            activateInputDevice(null)
             batteryPercent = -1
             batteryStatus = "Tidak ada stik terhubung"
             controllerIdentity = "Belum dapat diidentifikasi"
@@ -758,9 +784,8 @@ class MainActivity : ComponentActivity() {
             }
             controllerStatus = "STIK TERHUBUNG"
             controllerName = device?.name ?: "Gamepad"
-            if (activeInputDevice?.id != device?.id) {
-                activeInputDevice = device
-                loadControllerCalibration()
+            if (activeInputDevice?.id != device?.id || activeInputDevice?.descriptor != device?.descriptor) {
+                activateInputDevice(device)
             }
             val label = buttonName(event.keyCode)
             when (event.action) {
@@ -787,8 +812,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
-            event.device?.let { updateControllerBattery(it); updateControllerIdentity(it) }
-            if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
+            event.device?.let { activateInputDevice(it) }
             val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
             val rawEvent = "$label (kode $keyCode, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
             if (!expectedButtons.contains(label) && !rawButtonEvents.contains(rawEvent)) { rawButtonEvents.add(rawEvent); while (rawButtonEvents.size > 20) rawButtonEvents.removeAt(0) }
@@ -868,7 +892,9 @@ class MainActivity : ComponentActivity() {
         }
         if (isControllerMotionEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
-            if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
+            if (activeInputDevice?.id != event.device?.id || activeInputDevice?.descriptor != event.device?.descriptor) {
+                activateInputDevice(event.device)
+            }
             // Beberapa stik KW mengirim D-pad sebagai hat axis, bukan KeyEvent.
             updateDpadFromHat(
                 axis(event, MotionEvent.AXIS_HAT_X),
