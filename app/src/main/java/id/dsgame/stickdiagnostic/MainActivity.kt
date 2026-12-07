@@ -69,6 +69,9 @@ class MainActivity : ComponentActivity() {
     private var controllerName by mutableStateOf("-")
     private var batteryPercent by mutableIntStateOf(-1)
     private var batteryStatus by mutableStateOf("Menunggu data baterai stik")
+    private var controllerIdentity by mutableStateOf("Belum dapat diidentifikasi")
+    private var controllerIdentityDetail by mutableStateOf("Menunggu identitas perangkat")
+    private var controllerHardwareId by mutableStateOf("VID: - | PID: -")
     private var activeInputDevice: InputDevice? = null
     private var touchpadStatus by mutableStateOf("Belum ada input touchpad terdeteksi")
     private var touchpadPosition by mutableStateOf("X: - | Y: -")
@@ -188,6 +191,11 @@ class MainActivity : ComponentActivity() {
                                             LinearProgressIndicator(progress = { batteryPercent / 100f }, modifier = Modifier.width(112.dp), color = if (batteryPercent <= 20) Color(0xFFFF5968) else Color(0xFF4CF28B), trackColor = Color(0xFF303B59))
                                         }
                                     }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text("IDENTIFIKASI STIK", color = Color(0xFF39DFFF), fontSize = 10.sp)
+                                    Text(controllerIdentity, color = Color(0xFFFFD36B), fontSize = 13.sp)
+                                    Text(controllerIdentityDetail, color = Muted, fontSize = 9.sp)
+                                    Text(controllerHardwareId, color = Muted, fontSize = 9.sp)
                                 }
                                 NeonCard("STATUS TOMBOL • ${observedButtons.size}/${expectedButtons.size} TERUJI") {
                                     GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
@@ -335,6 +343,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun updateControllerIdentity(device: InputDevice) {
+        val vendor = device.vendorId
+        val product = device.productId
+        val vendorHex = "0x%04X".format(Locale.US, vendor)
+        val productHex = "0x%04X".format(Locale.US, product)
+        controllerHardwareId = "VID: $vendorHex | PID: $productHex"
+
+        // Sony VID/PID yang umum dipakai DualShock 3/4 dan DualSense.
+        // VID dapat dipalsukan oleh clone, jadi hasil ini bukan sertifikasi keaslian.
+        val knownSonyProducts = setOf(0x0268, 0x05C4, 0x09CC, 0x0CE6, 0x0DF2)
+        if (vendor == 0x054C && product in knownSonyProducts) {
+            controllerIdentity = "IDENTITAS SONY COCOK"
+            controllerIdentityDetail = "Kandidat stik ORI Sony • tetap perlu pemeriksaan fisik; VID/PID bisa ditiru stik KW."
+        } else if (vendor == 0x054C) {
+            controllerIdentity = "IDENTITAS SONY TERDETEKSI"
+            controllerIdentityDetail = "Vendor Sony, tetapi kode model belum dikenali. Keaslian belum dapat dipastikan."
+        } else if (vendor == 0 || product == 0) {
+            controllerIdentity = "BELUM DAPAT DIPASTIKAN"
+            controllerIdentityDetail = "Android tidak memberikan VID/PID lengkap untuk perangkat ini."
+        } else {
+            controllerIdentity = "PIHAK KETIGA / DIDUGA KW"
+            controllerIdentityDetail = "Bukan VID Sony. Bisa stik KW atau merek pihak ketiga; bukan bukti palsu mutlak."
+        }
+    }
+
     private fun refreshConnectedControllers() {
         val devices = mutableListOf<InputDevice>()
         InputDevice.getDeviceIds().forEach { deviceId ->
@@ -356,12 +389,16 @@ class MainActivity : ComponentActivity() {
             activeInputDevice = selectedDevice
             if (deviceChanged) loadControllerCalibration()
             updateControllerBattery(selectedDevice)
+            updateControllerIdentity(selectedDevice)
             controllerName = devices.joinToString(", ") { device -> device.name }
             controllerStatus = "Perangkat input terdeteksi: ${devices.size}"
         } else {
             activeInputDevice = null
             batteryPercent = -1
             batteryStatus = "Tidak ada stik terhubung"
+            controllerIdentity = "Belum dapat diidentifikasi"
+            controllerIdentityDetail = "Menunggu identitas perangkat"
+            controllerHardwareId = "VID: - | PID: -"
             controllerName = "-"
             controllerStatus = "Belum ada stik terdeteksi"
             pressedButtons.clear()
@@ -388,7 +425,7 @@ class MainActivity : ComponentActivity() {
 
     private fun saveAndExportReport() {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nBaterai stik: ${if (batteryPercent >= 0) "$batteryPercent%" else "Tidak tersedia"} ($batteryStatus)\nPemeriksaan USB: $usbStatus\nStatus touchpad: $touchpadStatus ($touchpadPosition)\nStatus getaran: $vibrationStatus\nStatus kalibrasi: $calibrationStatus\nProfil kalibrasi: $calibrationSavedStatus\nAnalog kiri X/Y mentah: ${fmt(rawLeftX)} / ${fmt(rawLeftY)} | terkoreksi: ${fmt(leftX)} / ${fmt(leftY)} | drift: ${fmt(hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY))} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y mentah: ${fmt(rawRightX)} / ${fmt(rawRightY)} | terkoreksi: ${fmt(rightX)} / ${fmt(rightY)} | drift: ${fmt(hypot(rawRightX-centerRightX, rawRightY-centerRightY))} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)} | puncak: ${fmt(l2Peak)} / ${fmt(r2Peak)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
+        val report = "DS GAME STICK DIAGNOSTIC\nInput tombol mentah/generik: ${if (rawButtonEvents.isEmpty()) "Tidak ada" else rawButtonEvents.joinToString(", ")}\nTanggal: $stamp\nKode stik: ${controllerCode.ifBlank { "Belum diisi" }}\nPerangkat: $controllerName\nIdentifikasi: $controllerIdentity - $controllerIdentityDetail ($controllerHardwareId)\nStatus: $controllerStatus\nInput terakhir: $lastInput\nTombol aktif: ${if (pressedButtons.isEmpty()) "Tidak ada" else pressedButtons.joinToString(", ")}\nTombol yang pernah terdeteksi: ${if (observedButtons.isEmpty()) "Belum ada" else observedButtons.joinToString(", ")}\nTombol belum terdeteksi: ${expectedButtons.filterNot { observedButtons.contains(it) }.joinToString(", ")}\nBaterai stik: ${if (batteryPercent >= 0) "$batteryPercent%" else "Tidak tersedia"} ($batteryStatus)\nPemeriksaan USB: $usbStatus\nStatus touchpad: $touchpadStatus ($touchpadPosition)\nStatus getaran: $vibrationStatus\nStatus kalibrasi: $calibrationStatus\nProfil kalibrasi: $calibrationSavedStatus\nAnalog kiri X/Y mentah: ${fmt(rawLeftX)} / ${fmt(rawLeftY)} | terkoreksi: ${fmt(leftX)} / ${fmt(leftY)} | drift: ${fmt(hypot(rawLeftX-centerLeftX, rawLeftY-centerLeftY))} | radius maks ${fmt(leftMaxRadius)} | sektor 360: ${leftSectors.size}/36\nAnalog kanan X/Y mentah: ${fmt(rawRightX)} / ${fmt(rawRightY)} | terkoreksi: ${fmt(rightX)} / ${fmt(rightY)} | drift: ${fmt(hypot(rawRightX-centerRightX, rawRightY-centerRightY))} | radius maks ${fmt(rightMaxRadius)} | sektor 360: ${rightSectors.size}/36\nDeadzone aplikasi: ${fmt(deadzone)}\nTrigger L2/R2: ${fmt(l2)} / ${fmt(r2)} | puncak: ${fmt(l2Peak)} / ${fmt(r2Peak)}\nCatatan servis: ${repairNotes.ifBlank { "Belum ada" }}\n\nCatatan: Hasil ini adalah pembacaan input perangkat, bukan kepastian kerusakan komponen.\nDeveloped by DS GAME | Created by RMD"
         val prefs = getSharedPreferences("ds_game_reports", MODE_PRIVATE)
         val reportKey = "report_" + stamp.replace(Regex("[^0-9]"), "")
         val old = prefs.getString("history", "") ?: ""
@@ -667,6 +704,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerEvent(event)) {
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
+            event.device?.let { updateControllerBattery(it); updateControllerIdentity(it) }
             if (activeInputDevice?.id != event.device?.id) { activeInputDevice = event.device; loadControllerCalibration() }
             val label = buttonName(keyCode); if (!pressedButtons.contains(label)) pressedButtons.add(label); markButtonObserved(label)
             val rawEvent = "$label (kode $keyCode, sumber ${event.source}, perangkat ${event.device?.id ?: "-"})"
