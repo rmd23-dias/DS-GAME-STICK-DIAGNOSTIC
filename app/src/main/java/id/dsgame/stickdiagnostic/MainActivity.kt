@@ -2,6 +2,8 @@ package id.dsgame.stickdiagnostic
 
 import android.os.Bundle
 import android.bluetooth.BluetoothAdapter
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.VibrationEffect
@@ -308,6 +310,7 @@ class MainActivity : ComponentActivity() {
         inputManager.registerInputDeviceListener(inputDeviceListener, Handler(Looper.getMainLooper()))
         refreshConnectedControllers()
         refreshUsbStatus()
+        refreshBluetoothStatus()
     }
 
     override fun onPause() {
@@ -318,15 +321,26 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshBluetoothStatus() {
         bluetoothStatus = try {
-            val adapter = BluetoothAdapter.getDefaultAdapter()
-            when {
-                adapter == null -> "TIDAK TERSEDIA"
-                adapter.isEnabled -> "AKTIF"
-                else -> "MATI"
+            if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 41)
+                "IZIN BLUETOOTH DIPERLUKAN"
+            } else {
+                val adapter = BluetoothAdapter.getDefaultAdapter()
+                when {
+                    adapter == null -> "TIDAK TERSEDIA"
+                    adapter.isEnabled -> "AKTIF"
+                    else -> "MATI"
+                }
             }
         } catch (_: SecurityException) {
-            "IZIN DIPERLUKAN"
+            "IZIN BLUETOOTH DIPERLUKAN"
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 41) refreshBluetoothStatus()
     }
 
     private fun refreshUsbStatus() {
