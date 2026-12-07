@@ -249,7 +249,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                        Text("VERSI 1.4.5  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
+                                        Text("VERSI 1.4.6  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
                                     }
                                 }
                                 Card(
@@ -307,14 +307,14 @@ class MainActivity : ComponentActivity() {
                                     Text(controllerIdentityDetail, color = Muted, fontSize = 9.sp)
                                     Text(controllerHardwareId, color = Muted, fontSize = 9.sp)
                                     Text("Input terakhir: $lastInput", color = Color(0xFFB9C9DD), fontSize = 10.sp)
-                                    OutlinedButton(onClick = { page = "TES PS4"; guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF326B85))) {
+                                    OutlinedButton(onClick = { page = recommendedTestPage(); guidedTestIndex = 0; guidedTestActive = true; observedButtons.clear(); lastInput = "Tes tombol dimulai" }, Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2)), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF326B85))) {
                                         Text("MULAI TES SEMUA TOMBOL")
                                     }
                                 }
                                 NeonCard("AKSI CEPAT") {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = { testControllerVibration() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("GETARAN", fontSize = 10.sp) }
-                                        OutlinedButton(onClick = { page = "TES PS5" }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("TOUCHPAD", fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { page = recommendedTestPage() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("TES LANJUTAN", fontSize = 10.sp) }
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = { if (savedReports.isNotEmpty()) selectedReport = savedReports.first().second else Toast.makeText(this@MainActivity, "Belum ada riwayat pemeriksaan", Toast.LENGTH_SHORT).show() }, Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF72DFF2))) { Text("RIWAYAT", fontSize = 10.sp) }
@@ -380,7 +380,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.4", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.6", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -456,6 +456,30 @@ class MainActivity : ComponentActivity() {
             android.hardware.BatteryState.STATUS_FULL -> "Penuh"
             android.hardware.BatteryState.STATUS_NOT_CHARGING -> "Terhubung daya"
             else -> if (batteryPercent >= 0) "Data baterai tersedia" else "Persentase tidak dilaporkan"
+        }
+    }
+
+    // Pilih halaman pemeriksaan berdasarkan identitas yang dilaporkan Android.
+    // Untuk stik KW tanpa VID/PID/model yang jelas, gunakan halaman umum PS4/KW.
+    private fun recommendedTestPage(): String {
+        val device = activeInputDevice ?: return "TES PS4"
+        val name = (device.name + " " + device.descriptor).lowercase(Locale.US)
+        if (device.vendorId == 0x054C) {
+            return when (device.productId) {
+                0x0268 -> "TES PS3"
+                0x0CE6, 0x0DF2 -> "TES PS5"
+                0x05C4, 0x09CC -> "TES PS4"
+                else -> when {
+                    name.contains("ps3") || name.contains("dualshock 3") -> "TES PS3"
+                    name.contains("ps5") || name.contains("dualsense") -> "TES PS5"
+                    else -> "TES PS4"
+                }
+            }
+        }
+        return when {
+            name.contains("ps3") || name.contains("dualshock 3") -> "TES PS3"
+            name.contains("ps5") || name.contains("dualsense") -> "TES PS5"
+            else -> "TES PS4"
         }
     }
 
