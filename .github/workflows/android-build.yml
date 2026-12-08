@@ -2,7 +2,7 @@ name: Android debug build
 
 on:
   push:
-    branches: [ main, feature/dualsense-trigger-normalization, fix/kw-controller-input-compatibility, feature/universal-controller-v1-4-0 ]
+    branches: [ main, feature/dualsense-trigger-normalization, fix/kw-controller-input-compatibility, feature/universal-controller-v1-4-0, feature/qris-rmd-dev-1-4-8 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
