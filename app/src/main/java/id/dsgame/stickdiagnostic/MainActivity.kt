@@ -55,7 +55,7 @@ private val Navy = Color(0xFF050810)
 private val Panel = Color(0xFF0D1425)
 private val Purple = Color(0xFF35D9F2)
 private val Muted = Color(0xFF8998B5)
-private const val DONATION_QRIS_PAYLOAD = "00020101021126570011ID.DANA.WWW011893600915300050343302090005034330303UMI51440014ID.CO.QRIS.WWW0215ID10264732285460303UMI5204581353033605802ID5907DS GAME6004121161056847263043C20"
+private const val DONATION_QRIS_PAYLOAD = "00020101021126610016ID.CO.SHOPEE.WWW01189360091800243885320208243885320303UMI51440014ID.CO.QRIS.WWW0215ID10266578967610303UMI5204581753033605802ID5907RMD Dev6010BANYUWANGI61056847262070703A0163049C8F"
 
 class MainActivity : ComponentActivity() {
     private val bluetoothPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshBluetoothStatus() }
@@ -199,9 +199,9 @@ class MainActivity : ComponentActivity() {
                                     contentDescription = "QRIS pembayaran DS GAME",
                                     modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                                 )
-                                Text("DS GAME", color = Color(0xFF39DFFF), fontSize = 15.sp, letterSpacing = 1.sp)
-                                Text("NMID: ID1026473228546", color = Color(0xFFFFD36B), fontSize = 10.sp)
-                                Text("Buka aplikasi pembayaran → Scan QRIS → pastikan nama penerima DS GAME sebelum membayar.", color = Muted, fontSize = 10.sp)
+                                Text("RMD DEV - SOFTWARE", color = Color(0xFF39DFFF), fontSize = 15.sp, letterSpacing = 1.sp)
+                                Text("NMID: ID1026657896761", color = Color(0xFFFFD36B), fontSize = 10.sp)
+                                Text("Buka aplikasi pembayaran → Scan QRIS → pastikan nama penerima RMD DEV - SOFTWARE sebelum membayar.", color = Muted, fontSize = 10.sp)
                             }
                         },
                         confirmButton = { TextButton(onClick = { showDonationDialog = false }) { Text("TUTUP") } },
