@@ -121,6 +121,9 @@ class MainActivity : ComponentActivity() {
     private val diagnosticEvents = mutableStateListOf<String>()
     // Batasi log gerakan analog agar event berfrekuensi tinggi tidak membebani UI.
     private var lastMotionDiagnosticAt = 0L
+    // Batasi pemrosesan gerakan HID berfrekuensi tinggi agar stik KW Bluetooth
+    // tidak membanjiri main thread/Compose dengan pembaruan state.
+    private var lastControllerMotionUiAt = 0L
 
     private fun recordDiagnosticEvent(message: String) {
         val stamp = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
@@ -980,6 +983,11 @@ class MainActivity : ComponentActivity() {
             return true
         }
         if (isControllerMotionEvent(event)) {
+            // Banyak stik PS3 KW mengirim MotionEvent sangat rapat saat Bluetooth aktif.
+            // Proses maksimal sekitar 40 fps; KeyEvent tombol tetap diproses tanpa throttle.
+            val motionNow = android.os.SystemClock.elapsedRealtime()
+            if (motionNow - lastControllerMotionUiAt < 25L) return true
+            lastControllerMotionUiAt = motionNow
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id || activeInputDevice?.descriptor != event.device?.descriptor) {
                 activateInputDevice(event.device)
