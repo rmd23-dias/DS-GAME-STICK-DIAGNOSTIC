@@ -1,8 +1,9 @@
 name: Android debug build
+# v1.4.8 startup and HID stability validation
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/dualsense-trigger-normalization, fix/kw-controller-input-compatibility, feature/universal-controller-v1-4-0, fix/ps3-kw-bluetooth-stability-v1-4-8 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
