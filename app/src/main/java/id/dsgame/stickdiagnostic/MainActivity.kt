@@ -150,8 +150,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        refreshConnectedControllers()
-        refreshUsbStatus()
+        // Jangan enumerasi HID/USB sebelum UI pertama tampil. Beberapa stik KW
+        // membuat Android lambat saat daftar perangkat dibaca pada proses startup.
         reportHistory = getSharedPreferences("ds_game_reports", MODE_PRIVATE).getString("history", "Belum ada laporan tersimpan") ?: "Belum ada laporan tersimpan"
         loadSavedReports()
         val calibrationPrefs = getSharedPreferences("ds_game_calibration", MODE_PRIVATE)
@@ -252,7 +252,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                        Text("VERSI 1.4.7  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
+                                        Text("VERSI 1.4.8  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
                                     }
                                 }
                                 Card(
@@ -383,25 +383,32 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.7", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.8", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
         }
     }
 
+    private val deferredStartupRefresh = Runnable {
+        // Berjalan setelah frame pertama; bila perangkat bermasalah, layar tetap bisa dipakai.
+        runCatching { refreshConnectedControllers() }
+        runCatching { refreshUsbStatus() }
+        runCatching { refreshBluetoothStatus() }
+    }
+
     override fun onResume() {
         super.onResume()
         val inputManager = getSystemService(INPUT_SERVICE) as InputManager
-        inputManager.registerInputDeviceListener(inputDeviceListener, Handler(Looper.getMainLooper()))
-        refreshConnectedControllers()
-        refreshUsbStatus()
-        refreshBluetoothStatus()
+        inputManager.registerInputDeviceListener(inputDeviceListener, inputRefreshHandler)
+        inputRefreshHandler.removeCallbacks(deferredStartupRefresh)
+        inputRefreshHandler.postDelayed(deferredStartupRefresh, 450L)
     }
 
     override fun onPause() {
+        inputRefreshHandler.removeCallbacks(deferredStartupRefresh)
         val inputManager = getSystemService(INPUT_SERVICE) as InputManager
-        inputManager.unregisterInputDeviceListener(inputDeviceListener)
+        runCatching { inputManager.unregisterInputDeviceListener(inputDeviceListener) }
         super.onPause()
     }
 
@@ -986,7 +993,7 @@ class MainActivity : ComponentActivity() {
             // Banyak stik PS3 KW mengirim MotionEvent sangat rapat saat Bluetooth aktif.
             // Proses maksimal sekitar 40 fps; KeyEvent tombol tetap diproses tanpa throttle.
             val motionNow = android.os.SystemClock.elapsedRealtime()
-            if (motionNow - lastControllerMotionUiAt < 25L) return true
+            if (motionNow - lastControllerMotionUiAt < 50L) return true
             lastControllerMotionUiAt = motionNow
             controllerStatus = "STIK TERHUBUNG"; controllerName = event.device?.name ?: "Gamepad"
             if (activeInputDevice?.id != event.device?.id || activeInputDevice?.descriptor != event.device?.descriptor) {
@@ -1029,15 +1036,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun axis(event: MotionEvent, primary: Int, fallback: Int? = null): Float {
-        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
-        if (primary in ranges) return event.getAxisValue(primary).coerceIn(-1f, 1f)
-        if (fallback != null && fallback in ranges) return event.getAxisValue(fallback).coerceIn(-1f, 1f)
+        val ranges = event.device?.motionRanges ?: return 0f
+        if (ranges.any { it.axis == primary }) return event.getAxisValue(primary).coerceIn(-1f, 1f)
+        if (fallback != null && ranges.any { it.axis == fallback }) return event.getAxisValue(fallback).coerceIn(-1f, 1f)
         return 0f
     }
 
     private fun axisAny(event: MotionEvent, vararg candidates: Int): Float {
-        val ranges = event.device?.motionRanges?.map { it.axis }?.toSet().orEmpty()
-        val selected = candidates.firstOrNull { it in ranges } ?: return 0f
+        val ranges = event.device?.motionRanges ?: return 0f
+        val selected = candidates.firstOrNull { candidate -> ranges.any { it.axis == candidate } } ?: return 0f
         return event.getAxisValue(selected).coerceIn(-1f, 1f)
     }
 
