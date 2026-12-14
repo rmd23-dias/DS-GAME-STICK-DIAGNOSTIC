@@ -1,4 +1,5 @@
 name: Android debug build
+# v1.4.8 startup and HID stability validation
 
 on:
   push:
