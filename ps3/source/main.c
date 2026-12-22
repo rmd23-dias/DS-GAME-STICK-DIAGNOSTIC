@@ -23,6 +23,7 @@ typedef struct {
     long drift_sum_y;
     unsigned int drift_peak;
     unsigned int vibration_frames;
+    int vibration_latched;
 } PadState;
 
 static PadState pads[PORT_COUNT];
@@ -42,11 +43,14 @@ static void update_vibration(unsigned int port) {
     PadState *p = &pads[port];
     const int test_combo = p->data.BTN_L1 && p->data.BTN_R1 &&
                            p->data.BTN_CROSS;
-    if (test_combo && p->vibration_frames == 0) {
+    if (!test_combo)
+        p->vibration_latched = 0;
+    if (test_combo && !p->vibration_latched && p->vibration_frames == 0) {
         padActParam act;
         memset(&act, 0, sizeof(act));
         act.small_motor = 1;
         act.large_motor = 180;
+        p->vibration_latched = 1;
         if (ioPadSetActDirect(port, &act) == 0)
             p->vibration_frames = VIBRATION_FRAMES;
     }
@@ -150,10 +154,8 @@ int main(void) {
                     }
                 }
 
-                if (p->valid) {
+                if (p->valid)
                     update_vibration(port);
-                    sample_drift(p);
-                }
             }
         }
 
