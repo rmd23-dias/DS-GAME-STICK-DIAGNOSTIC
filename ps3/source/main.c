@@ -108,6 +108,11 @@ static void print_state(unsigned int port, const PadState *p,
            (unsigned int)d->ANA_R_H, (unsigned int)d->ANA_R_V,
            (capability & (1u << 1)) ? "available" : "not reported",
            (capability & (1u << 4)) ? "available" : "not reported");
+    if (capability & (1u << 1))
+        printf("[DS GAME] Pressure Cross:%u Circle:%u Square:%u Triangle:%u L2:%u R2:%u\\n",
+               (unsigned int)d->PRE_CROSS, (unsigned int)d->PRE_CIRCLE,
+               (unsigned int)d->PRE_SQUARE, (unsigned int)d->PRE_TRIANGLE,
+               (unsigned int)d->PRE_L2, (unsigned int)d->PRE_R2);
 }
 
 int main(void) {
@@ -156,6 +161,25 @@ int main(void) {
                             printf("[DS GAME] Controller connected on port %u\n", port);
                         }
                         print_state(port, p, info.device_capability[port]);
+                        /* Count only fresh near-center reports with all digital
+                           buttons released; never reuse a stale cached sample. */
+                        if (!(p->data.BTN_CROSS || p->data.BTN_CIRCLE ||
+                              p->data.BTN_SQUARE || p->data.BTN_TRIANGLE ||
+                              p->data.BTN_UP || p->data.BTN_DOWN ||
+                              p->data.BTN_LEFT || p->data.BTN_RIGHT ||
+                              p->data.BTN_L1 || p->data.BTN_R1 ||
+                              p->data.BTN_L2 || p->data.BTN_R2 ||
+                              p->data.BTN_L3 || p->data.BTN_R3 ||
+                              p->data.BTN_START || p->data.BTN_SELECT) &&
+                            p->data.ANA_L_H >= 80 && p->data.ANA_L_H <= 176 &&
+                            p->data.ANA_L_V >= 80 && p->data.ANA_L_V <= 176)
+                            sample_drift(p);
+                        else {
+                            p->drift_samples = 0;
+                            p->drift_sum_x = 0;
+                            p->drift_sum_y = 0;
+                            p->drift_peak = 0;
+                        }
                     }
                 }
 
