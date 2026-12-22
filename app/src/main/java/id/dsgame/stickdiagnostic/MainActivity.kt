@@ -119,8 +119,7 @@ class MainActivity : ComponentActivity() {
     private val observedButtons = mutableStateListOf<String>()
     private val rawButtonEvents = mutableStateListOf<String>()
     private val diagnosticEvents = mutableStateListOf<String>()
-    // Batasi log gerakan analog agar event berfrekuensi tinggi tidak membebani UI.
-    private var lastMotionDiagnosticAt = 0L
+    // Batasi update state analog agar event berfrekuensi tinggi tidak membebani UI.
     private var lastAnalogUiUpdateAt = 0L
     private var lastKeyDiagnosticAt = 0L
     // Cache hat-switch directions: only mutate Compose state when a direction changes.
@@ -981,13 +980,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (event.device != null && isLikelyControllerDevice(event.device)) {
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (now - lastMotionDiagnosticAt >= 750L) {
-                lastMotionDiagnosticAt = now
-                // Jangan menulis log Compose dari jalur MotionEvent berfrekuensi tinggi.
-            }
-        }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
             touchpadStatus = if (event.action == MotionEvent.ACTION_HOVER_MOVE || event.action == MotionEvent.ACTION_MOVE) "Gerakan terdeteksi" else "Input pointer terdeteksi"
             touchpadPosition = "X: ${event.x.toInt()} | Y: ${event.y.toInt()}"
