@@ -29,9 +29,9 @@ This is a separate PS3 homebrew target. It does not modify the Android APK or th
 
 ## Build status
 - [x] Dedicated PS3 development branch created.
-- [ ] Confirm available PS3 SDK/toolchain and build environment.
-- [ ] Implement controller input layer.
-- [ ] Implement dashboard and diagnostic screens.
+- [ ] Confirm/install PS3 SDK/toolchain in a build environment.
+- [x] Add first native controller input polling prototype (not hardware-validated).
+- [ ] Implement final HDMI dashboard and diagnostic screens.
 - [ ] Produce PKG and validate package metadata/signature/install path.
 - [ ] Test DualShock 3 wired and wireless on CFW.
 - [ ] Test DualShock 3 wired and wireless on HEN.
@@ -39,3 +39,8 @@ This is a separate PS3 homebrew target. It does not modify the Android APK or th
 
 ## Important
 A PKG must not be advertised as built or tested until the artifact exists and installation/runtime checks have passed on hardware.
+
+
+## Current implementation note
+
+The initial native input prototype is in `ps3/source/main.c` with a PSL1GHT Makefile. It polls pad ports, reads digital/analog/pressure data, tracks fresh neutral reports for a cautious drift observation, and has a bounded development vibration trigger. It currently writes to stdout/TTY rather than the final HDMI dashboard. The current development environment has no `ppu-gcc` or configured `PSL1GHT`, so no SELF/PKG has been built. CFW and HEN remain unverified until physical console tests pass.
