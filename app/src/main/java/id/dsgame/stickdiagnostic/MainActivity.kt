@@ -123,6 +123,8 @@ class MainActivity : ComponentActivity() {
     private var lastMotionDiagnosticAt = 0L
     private var lastAnalogUiUpdateAt = 0L
     private var lastKeyDiagnosticAt = 0L
+    // Cache hat-switch directions: only mutate Compose state when a direction changes.
+    private var hatLeft = false; private var hatRight = false; private var hatUp = false; private var hatDown = false
 
     private fun recordDiagnosticEvent(message: String) {
         val stamp = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
@@ -382,7 +384,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text("Kalibrasi hanya berlaku di aplikasi. Diagnosis merupakan indikasi awal.", color = Muted, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.7", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
+                        Text("DS GAME - RMD  •  STICK DIAGNOSTIC 1.4.8", color = Color(0xFF65DFFF), fontSize = 9.sp, letterSpacing = 1.1.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 2.dp))
                     }
                 }
             }
@@ -545,6 +547,7 @@ class MainActivity : ComponentActivity() {
         activeInputDevice = device
         if (changed) {
             // Bersihkan tombol tertahan saat Android mengganti enumerasi HID.
+            resetHatState()
             pressedButtons.clear()
             rawLeftX = 0f; rawLeftY = 0f; rawRightX = 0f; rawRightY = 0f
             leftX = 0f; leftY = 0f; rightX = 0f; rightY = 0f
@@ -729,10 +732,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateDpadFromHat(x: Float, y: Float) {
-        updateDpadDirection("DPAD KIRI", x < -0.5f)
-        updateDpadDirection("DPAD KANAN", x > 0.5f)
-        updateDpadDirection("DPAD ATAS", y < -0.5f)
-        updateDpadDirection("DPAD BAWAH", y > 0.5f)
+        val nextLeft = x < -0.5f; val nextRight = x > 0.5f
+        val nextUp = y < -0.5f; val nextDown = y > 0.5f
+        if (nextLeft != hatLeft) { hatLeft = nextLeft; updateDpadDirection("DPAD KIRI", nextLeft) }
+        if (nextRight != hatRight) { hatRight = nextRight; updateDpadDirection("DPAD KANAN", nextRight) }
+        if (nextUp != hatUp) { hatUp = nextUp; updateDpadDirection("DPAD ATAS", nextUp) }
+        if (nextDown != hatDown) { hatDown = nextDown; updateDpadDirection("DPAD BAWAH", nextDown) }
+    }
+
+    private fun resetHatState() {
+        if (hatLeft) updateDpadDirection("DPAD KIRI", false)
+        if (hatRight) updateDpadDirection("DPAD KANAN", false)
+        if (hatUp) updateDpadDirection("DPAD ATAS", false)
+        if (hatDown) updateDpadDirection("DPAD BAWAH", false)
+        hatLeft = false; hatRight = false; hatUp = false; hatDown = false
     }
 
     private fun markButtonObserved(label: String) {
@@ -972,7 +985,7 @@ class MainActivity : ComponentActivity() {
             val now = android.os.SystemClock.elapsedRealtime()
             if (now - lastMotionDiagnosticAt >= 750L) {
                 lastMotionDiagnosticAt = now
-                recordDiagnosticEvent("MOTION action=${event.actionMasked} source=0x${event.source.toString(16)} x=${event.x} y=${event.y} id=${event.device.id} name=${event.device.name}")
+                // Jangan menulis log Compose dari jalur MotionEvent berfrekuensi tinggi.
             }
         }
         if (event.isFromSource(InputDevice.SOURCE_TOUCHPAD) || event.isFromSource(InputDevice.SOURCE_MOUSE)) {
