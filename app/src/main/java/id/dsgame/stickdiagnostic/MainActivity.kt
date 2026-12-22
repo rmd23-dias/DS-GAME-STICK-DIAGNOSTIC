@@ -121,6 +121,8 @@ class MainActivity : ComponentActivity() {
     private val diagnosticEvents = mutableStateListOf<String>()
     // Batasi log gerakan analog agar event berfrekuensi tinggi tidak membebani UI.
     private var lastMotionDiagnosticAt = 0L
+    private var lastAnalogUiUpdateAt = 0L
+    private var lastKeyDiagnosticAt = 0L
 
     private fun recordDiagnosticEvent(message: String) {
         val stamp = java.text.SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
@@ -249,7 +251,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         GamepadDiagram(pressedButtons, Modifier.fillMaxWidth())
-                                        Text("VERSI 1.4.7  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
+                                        Text("VERSI 1.4.8  •  CREATED BY RMD", color = Color(0xFF6F8BA8), fontSize = 8.sp, letterSpacing = 0.8.sp)
                                     }
                                 }
                                 Card(
@@ -869,7 +871,7 @@ class MainActivity : ComponentActivity() {
             // event floods and unnecessary Compose state updates on clone pads.
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) return true
             if (device != null && (isLikelyControllerDevice(device) || (device.isExternal && !device.isVirtual))) {
-                recordDiagnosticEvent("KEY action=${event.action} code=${event.keyCode} repeat=${event.repeatCount} source=0x${event.source.toString(16)} id=${device.id} name=${device.name}")
+                if (android.os.SystemClock.elapsedRealtime() - lastKeyDiagnosticAt >= 500L) { lastKeyDiagnosticAt = android.os.SystemClock.elapsedRealtime(); recordDiagnosticEvent("KEY input aktif: id=${device.id} name=${device.name}") }
             }
             controllerStatus = "STIK TERHUBUNG"
             controllerName = device?.name ?: "Gamepad"
@@ -989,19 +991,25 @@ class MainActivity : ComponentActivity() {
                 axis(event, MotionEvent.AXIS_HAT_X),
                 axis(event, MotionEvent.AXIS_HAT_Y)
             )
+            // Simpan input mentah tiap event, batasi Compose state ke sekitar 60 FPS agar event rate tinggi tidak membebani UI.
             rawLeftX = axis(event, MotionEvent.AXIS_X); rawLeftY = axis(event, MotionEvent.AXIS_Y)
             rawRightX = axisAny(event, MotionEvent.AXIS_RX, MotionEvent.AXIS_Z, MotionEvent.AXIS_RUDDER, MotionEvent.AXIS_WHEEL); rawRightY = axisAny(event, MotionEvent.AXIS_RY, MotionEvent.AXIS_RZ)
-            leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
-            leftY = applyDeadzone(correctAxis(rawLeftY, centerLeftY), deadzone)
-            rightX = applyDeadzone(correctAxis(rawRightX, centerRightX), deadzone)
-            rightY = applyDeadzone(correctAxis(rawRightY, centerRightY), deadzone)
-            recordAnalog(leftX, leftY, leftSectors, true)
-            recordAnalog(rightX, rightY, rightSectors, false)
-            l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
-            l2Peak = maxOf(l2Peak, l2); r2Peak = maxOf(r2Peak, r2)
-            if (l2 > 0.2f) { markButtonObserved("L2"); if (!pressedButtons.contains("L2")) pressedButtons.add("L2") } else pressedButtons.remove("L2")
-            if (r2 > 0.2f) { markButtonObserved("R2"); if (!pressedButtons.contains("R2")) pressedButtons.add("R2") } else pressedButtons.remove("R2")
-            lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad"); return true
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastAnalogUiUpdateAt >= 16L) {
+                lastAnalogUiUpdateAt = now
+                leftX = applyDeadzone(correctAxis(rawLeftX, centerLeftX), deadzone)
+                leftY = applyDeadzone(correctAxis(rawLeftY, centerLeftY), deadzone)
+                rightX = applyDeadzone(correctAxis(rawRightX, centerRightX), deadzone)
+                rightY = applyDeadzone(correctAxis(rawRightY, centerRightY), deadzone)
+                recordAnalog(leftX, leftY, leftSectors, true)
+                recordAnalog(rightX, rightY, rightSectors, false)
+                l2 = trigger(event, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE); r2 = trigger(event, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
+                l2Peak = maxOf(l2Peak, l2); r2Peak = maxOf(r2Peak, r2)
+                if (l2 > 0.2f) { markButtonObserved("L2"); if (!pressedButtons.contains("L2")) pressedButtons.add("L2") } else pressedButtons.remove("L2")
+                if (r2 > 0.2f) { markButtonObserved("R2"); if (!pressedButtons.contains("R2")) pressedButtons.add("R2") } else pressedButtons.remove("R2")
+                lastInput = "Input analog diperbarui dari " + (event.device?.name ?: "Gamepad")
+            }
+            return true
         }
         return super.onGenericMotionEvent(event)
     }
