@@ -1,0 +1,61 @@
+name: PS3 HEN-CFW PKG Build
+
+on:
+  push:
+    branches:
+      - feature/ps3-pkg-stick-diagnostic
+    paths:
+      - "ps3/**"
+      - ".github/workflows/ps3-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ps3-pkg:
+    runs-on: ubuntu-22.04
+    env:
+      TOOLCHAIN_URL: https://github.com/bucanero/ps3toolchain/releases/download/ubuntu-latest-fad3b5fb/ps3dev-ubuntu-latest-2020-08-31.tar.gz
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure PS3 SDK paths
+        run: |
+          echo "PS3DEV=${GITHUB_WORKSPACE}/ps3dev" >> "$GITHUB_ENV"
+          echo "PSL1GHT=${GITHUB_WORKSPACE}/ps3dev" >> "$GITHUB_ENV"
+          echo "${GITHUB_WORKSPACE}/ps3dev/bin:${GITHUB_WORKSPACE}/ps3dev/ppu/bin:${GITHUB_WORKSPACE}/ps3dev/spu/bin" >> "$GITHUB_PATH"
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential make git curl python2 || sudo apt-get install -y build-essential make git curl python2.7
+
+      - name: Download prebuilt PSL1GHT toolchain
+        run: |
+          curl --fail --location --retry 3 "$TOOLCHAIN_URL" | tar xz -C "$GITHUB_WORKSPACE"
+          test -x "$PS3DEV/bin/ppu-gcc" || test -x "$PS3DEV/ppu/bin/ppu-gcc"
+          test -f "$PSL1GHT/ppu_rules"
+
+      - name: Verify toolchain
+        run: |
+          command -v ppu-gcc
+          command -v make_self_npdrm || true
+          ppu-gcc --version
+
+      - name: Build SELF and PKG
+        working-directory: ps3
+        run: |
+          make clean
+          make
+          make pkg
+          test -s ds-game-stick-diagnostic-ps3.pkg
+
+      - name: Upload PS3 PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds-game-stick-diagnostic-ps3-${{ github.sha }}
+          path: ps3/ds-game-stick-diagnostic-ps3.pkg
+          if-no-files-found: error
+          retention-days: 14
