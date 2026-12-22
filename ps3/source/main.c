@@ -137,6 +137,11 @@ int main(void) {
                     if (p->valid)
                         printf("[DS GAME] Controller disconnected on port %u\n", port);
                     p->valid = 0;
+                    p->vibration_latched = 0;
+                    p->drift_samples = 0;
+                    p->drift_sum_x = 0;
+                    p->drift_sum_y = 0;
+                    p->drift_peak = 0;
                     stop_vibration(port);
                     continue;
                 }
