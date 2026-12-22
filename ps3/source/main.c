@@ -109,7 +109,7 @@ static void print_state(unsigned int port, const PadState *p,
            (capability & (1u << 1)) ? "available" : "not reported",
            (capability & (1u << 4)) ? "available" : "not reported");
     if (capability & (1u << 1))
-        printf("[DS GAME] Pressure Cross:%u Circle:%u Square:%u Triangle:%u L2:%u R2:%u\\n",
+        printf("[DS GAME] Pressure Cross:%u Circle:%u Square:%u Triangle:%u L2:%u R2:%u\n",
                (unsigned int)d->PRE_CROSS, (unsigned int)d->PRE_CIRCLE,
                (unsigned int)d->PRE_SQUARE, (unsigned int)d->PRE_TRIANGLE,
                (unsigned int)d->PRE_L2, (unsigned int)d->PRE_R2);
