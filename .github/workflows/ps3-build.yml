@@ -25,12 +25,12 @@ jobs:
         run: |
           echo "PS3DEV=${GITHUB_WORKSPACE}/ps3dev" >> "$GITHUB_ENV"
           echo "PSL1GHT=${GITHUB_WORKSPACE}/ps3dev" >> "$GITHUB_ENV"
-          echo "${GITHUB_WORKSPACE}/ps3dev/bin:${GITHUB_WORKSPACE}/ps3dev/ppu/bin:${GITHUB_WORKSPACE}/ps3dev/spu/bin" >> "$GITHUB_PATH"
+          printf "%s\\n" "${GITHUB_WORKSPACE}/ps3dev/bin" "${GITHUB_WORKSPACE}/ps3dev/ppu/bin" "${GITHUB_WORKSPACE}/ps3dev/spu/bin" >> "$GITHUB_PATH"
 
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential make git curl python2 || sudo apt-get install -y build-essential make git curl python2.7
+          sudo apt-get install -y build-essential make git curl\n          sudo apt-get install -y python2.7 || true\n          sudo apt-get install -y python2 || true
 
       - name: Download prebuilt PSL1GHT toolchain
         run: |
