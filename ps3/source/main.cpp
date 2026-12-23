@@ -38,6 +38,7 @@ typedef struct {
 
 static Controller ctl[PORTS];
 static volatile int running = 1;
+static int nav_left_prev = 0, nav_right_prev = 0;
 
 extern "C" {
 static void sysutil_callback(u64 status, u64 param, void *userdata) {
@@ -225,9 +226,19 @@ int main(void) {
         if (ioPadGetInfo2(&info)==0) {
             for (unsigned int i=0;i<PORTS;i++) update_controller(i,&info);
         }
-        /* Use the selected pad's D-pad for port navigation. */
-        if (ctl[selected].data.BTN_LEFT && selected>0) selected--;
-        else if (ctl[selected].data.BTN_RIGHT && selected+1<PORTS) selected++;
+        /* First connected pad controls the diagnostic port selector. */
+        int nav_left = 0, nav_right = 0;
+        for (unsigned int i=0;i<PORTS;i++) {
+            if (ctl[i].connected) {
+                nav_left = ctl[i].data.BTN_LEFT;
+                nav_right = ctl[i].data.BTN_RIGHT;
+                break;
+            }
+        }
+        if (nav_left && !nav_left_prev && selected>0) selected--;
+        else if (nav_right && !nav_right_prev && selected+1<PORTS) selected++;
+        nav_left_prev = nav_left;
+        nav_right_prev = nav_right;
         draw_dashboard(selected);
         usleep(16667);
     }
