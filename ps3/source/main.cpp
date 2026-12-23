@@ -2,6 +2,7 @@
  * DS GAME Stick Diagnostic - native PS3 HDMI dashboard
  * Copyright (c) DS GAME - RMD
  * RSX/debug-font setup adapted from the PSL1GHT graphics samples.
+ * Shader compilation uses the Cg toolkit supplied by the build runner.
  */
 #include <stdio.h>
 #include <stdlib.h>
