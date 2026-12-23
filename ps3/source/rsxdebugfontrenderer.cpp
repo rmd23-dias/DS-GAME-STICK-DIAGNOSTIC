@@ -72,11 +72,11 @@ void RSXDebugFontRenderer::init()
 
 	initShader();
 
-	mPosIndex = rsxVertexProgramGetAttribIndex(mRSXVertexProgram, "position");
-	mTexIndex = rsxVertexProgramGetAttribIndex(mRSXVertexProgram, "texcoord");
-	mColIndex = rsxVertexProgramGetAttribIndex(mRSXVertexProgram, "color");
+	mPosIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "position");
+	mTexIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "texcoord");
+	mColIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "color");
 
-	mTexUnit = rsxFragmentProgramGetAttribIndex(mRSXFragmentProgram, "texture");
+	mTexUnit = rsxFragmentProgramGetAttrib(mRSXFragmentProgram, "texture");
 
 	spTextureData = (u8*)rsxMemalign(128, DEBUGFONT_DATA_SIZE);
 	mpTexture = (u8*)(intptr_t)rsxAlign(128, (intptr_t)spTextureData);
