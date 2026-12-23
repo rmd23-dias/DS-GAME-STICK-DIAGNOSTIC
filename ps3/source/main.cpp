@@ -3,6 +3,7 @@
  * Copyright (c) DS GAME - RMD
  * RSX/debug-font setup adapted from the PSL1GHT graphics samples.
  * Shader compilation uses the Cg toolkit supplied by the build runner.
+ * The dashboard remains under hardware validation.
  */
 #include <stdio.h>
 #include <stdlib.h>
