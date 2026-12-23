@@ -44,7 +44,7 @@ jobs:
         run: |
           command -v ppu-gcc
           command -v make_self_npdrm || true
-          ldconfig
+          sudo ldconfig
           ppu-gcc --version
           command -v rsx-cg-compiler
 
