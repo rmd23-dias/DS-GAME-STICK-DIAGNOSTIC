@@ -12,10 +12,10 @@ u8* RSXDebugFontRenderer::mPosition = NULL;
 u8* RSXDebugFontRenderer::mTexCoord = NULL;
 u8* RSXDebugFontRenderer::mColor = NULL;
 
-s32 RSXDebugFontRenderer::mPosIndex = -1;
-s32 RSXDebugFontRenderer::mTexIndex = -1;
-s32 RSXDebugFontRenderer::mColIndex = -1;
-s32 RSXDebugFontRenderer::mTexUnit = -1;
+rsxProgramAttrib* RSXDebugFontRenderer::mPosAttrib = NULL;
+rsxProgramAttrib* RSXDebugFontRenderer::mTexAttrib = NULL;
+rsxProgramAttrib* RSXDebugFontRenderer::mColAttrib = NULL;
+rsxProgramAttrib* RSXDebugFontRenderer::mTextureAttrib = NULL;
 
 rsxVertexProgram* RSXDebugFontRenderer::mRSXVertexProgram;
 rsxFragmentProgram* RSXDebugFontRenderer::mRSXFragmentProgram;
@@ -72,11 +72,11 @@ void RSXDebugFontRenderer::init()
 
 	initShader();
 
-	mPosIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "position");
-	mTexIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "texcoord");
-	mColIndex = rsxVertexProgramGetAttrib(mRSXVertexProgram, "color");
+	mPosAttrib = rsxVertexProgramGetAttrib(mRSXVertexProgram, "position");
+	mTexAttrib = rsxVertexProgramGetAttrib(mRSXVertexProgram, "texcoord");
+	mColAttrib = rsxVertexProgramGetAttrib(mRSXVertexProgram, "color");
 
-	mTexUnit = rsxFragmentProgramGetAttrib(mRSXFragmentProgram, "texture");
+	mTextureAttrib = rsxFragmentProgramGetAttrib(mRSXFragmentProgram, "texture");
 
 	spTextureData = (u8*)rsxMemalign(128, DEBUGFONT_DATA_SIZE);
 	mpTexture = (u8*)(intptr_t)rsxAlign(128, (intptr_t)spTextureData);
@@ -138,11 +138,11 @@ void RSXDebugFontRenderer::printStart(f32 r, f32 g, f32 b, f32 a)
 	tex.pitch = DEBUGFONT_TEXTURE_WIDTH;
 	tex.location = GCM_LOCATION_RSX;
 	tex.offset = mTextureOffset;
-	rsxLoadTexture(mContext, mTexUnit, &tex);
+	rsxLoadTexture(mContext, mTextureAttrib->index, &tex);
 
-	rsxTextureControl(mContext, mTexUnit, GCM_TRUE, 0<<8, 12<<8, GCM_TEXTURE_MAX_ANISO_1);
-	rsxTextureFilter(mContext, mTexUnit, 0, GCM_TEXTURE_NEAREST_MIPMAP_LINEAR, GCM_TEXTURE_LINEAR, GCM_TEXTURE_CONVOLUTION_QUINCUNX);
-	rsxTextureWrapMode(mContext, mTexUnit, GCM_TEXTURE_REPEAT, GCM_TEXTURE_REPEAT, GCM_TEXTURE_REPEAT, GCM_TEXTURE_UNSIGNED_REMAP_NORMAL, GCM_TEXTURE_ZFUNC_LESS, 0);
+	rsxTextureControl(mContext, mTextureAttrib->index, GCM_TRUE, 0<<8, 12<<8, GCM_TEXTURE_MAX_ANISO_1);
+	rsxTextureFilter(mContext, mTextureAttrib->index, 0, GCM_TEXTURE_NEAREST_MIPMAP_LINEAR, GCM_TEXTURE_LINEAR, GCM_TEXTURE_CONVOLUTION_QUINCUNX);
+	rsxTextureWrapMode(mContext, mTextureAttrib->index, GCM_TEXTURE_REPEAT, GCM_TEXTURE_REPEAT, GCM_TEXTURE_REPEAT, GCM_TEXTURE_UNSIGNED_REMAP_NORMAL, GCM_TEXTURE_ZFUNC_LESS, 0);
 }
 
 void RSXDebugFontRenderer::printPass(DebugFont::Position *pPositions, DebugFont::TexCoord *pTexCoords, DebugFont::Color *pColors, s32 numVerts)
@@ -155,9 +155,9 @@ void RSXDebugFontRenderer::printPass(DebugFont::Position *pPositions, DebugFont:
 	memcpy(mTexCoord, pTexCoords, numVerts*sizeof(f32)*2);
 	memcpy(mColor, pColors, numVerts*sizeof(f32)*4);
 
-	rsxBindVertexArrayAttrib(mContext, mPosIndex, 0, mPositionOffset, sizeof(f32)*3, 3, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
-	rsxBindVertexArrayAttrib(mContext, mTexIndex, 0, mTexCoordOffset, sizeof(f32)*2, 2, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
-	rsxBindVertexArrayAttrib(mContext, mColIndex, 0, mColorOffset, sizeof(f32)*4, 4, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+	rsxBindVertexArrayAttrib(mContext, mPosAttrib->index, 0, mPositionOffset, sizeof(f32)*3, 3, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+	rsxBindVertexArrayAttrib(mContext, mTexAttrib->index, 0, mTexCoordOffset, sizeof(f32)*2, 2, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
+	rsxBindVertexArrayAttrib(mContext, mColAttrib->index, 0, mColorOffset, sizeof(f32)*4, 4, GCM_VERTEX_DATA_TYPE_F32, GCM_LOCATION_RSX);
 
 	rsxDrawVertexArray(mContext, DEBUGFONT_PRIMITIVE, 0, numVerts);
 	rsxInvalidateVertexCache(mContext);
