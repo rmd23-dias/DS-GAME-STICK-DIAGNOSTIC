@@ -116,7 +116,15 @@ static void update_controller(unsigned int port, const padInfo2 *info) {
         p->vibe_latched = 1;
         if (ioPadSetActDirect(port,&act) == 0) p->vibe_frames = VIBE_FRAMES;
     }
-    if (p->vibe_frames > 0 && --p->vibe_frames == 0) stop_vibration(port);
+}
+
+/* Advance vibration timeout once per display loop, independent of pad-read success. */
+static void tick_vibration(void) {
+    for (unsigned int port = 0; port < PORTS; ++port) {
+        Controller *p = &ctl[port];
+        if (p->vibe_frames > 0 && --p->vibe_frames == 0)
+            stop_vibration(port);
+    }
 }
 
 static void set_draw_environment(void) {
@@ -134,6 +142,9 @@ static void set_draw_environment(void) {
 }
 
 static void text_at(int x,int y,float r,float g,float b,const char *s) {
+    /* Compact vertical layout keeps the dashboard inside 480-line modes. */
+    if (display_height <= 480)
+        y = (y * 3) / 4;
     DebugFont::setPosition(x,y);
     DebugFont::setColor(r,g,b,1.0f);
     DebugFont::print(s);
@@ -228,6 +239,8 @@ int main(void) {
         if (ioPadGetInfo2(&info)==0) {
             for (unsigned int i=0;i<PORTS;i++) update_controller(i,&info);
         }
+        /* Timeout advances even if ioPadGetInfo2/ioPadGetData temporarily fails. */
+        tick_vibration();
         /* First connected pad controls the diagnostic port selector. */
         int nav_left = 0, nav_right = 0;
         for (unsigned int i=0;i<PORTS;i++) {
