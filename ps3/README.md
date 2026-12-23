@@ -7,7 +7,7 @@ This is a separate PS3 homebrew target. It does not modify the Android APK or th
 ## Release target
 - Output: installable `.pkg` for PS3.
 - Initial compatibility target: PS3 CFW and HEN, after console-side validation.
-- UI: 720p-friendly dark dashboard with DS GAME neon blue/red accents.
+- UI target: dark 720p dashboard with DS GAME neon blue/red accents.
 - Input target: standard DualShock 3 via the PS3 controller APIs.
 
 ## Initial feature scope
@@ -21,7 +21,7 @@ This is a separate PS3 homebrew target. It does not modify the Android APK or th
 
 ## Engineering constraints
 - Do not reuse Android input code as if it were compatible with PS3.
-- Use PS3 homebrew SDK headers/libraries and the matching package toolchain; verify the exact toolchain before implementation/build.
+- Use PS3 homebrew SDK headers/libraries and the matching package toolchain.
 - Keep input polling separate from rendering. Clamp UI refresh to a stable frame rate and avoid disk/log writes in the polling loop.
 - Handle disconnect/reconnect and controller replacement without stale button/axis state.
 - Never claim analog calibration changes controller firmware; the app only measures/displays values.
@@ -29,18 +29,18 @@ This is a separate PS3 homebrew target. It does not modify the Android APK or th
 
 ## Build status
 - [x] Dedicated PS3 development branch created.
-- [ ] Confirm/install PS3 SDK/toolchain in a build environment.
-- [x] Add first native controller input polling prototype (not hardware-validated).
+- [x] Native controller input polling prototype added.
+- [x] CI toolchain setup added.
+- [x] Initial CI build produced a PS3 PKG artifact (first workflow run).
+- [x] Fixed malformed dependency-install commands in the CI workflow; awaiting verification run.
 - [ ] Implement final HDMI dashboard and diagnostic screens.
-- [ ] Produce PKG and validate package metadata/signature/install path.
+- [ ] Inspect final PKG metadata, content and launch path.
 - [ ] Test DualShock 3 wired and wireless on CFW.
 - [ ] Test DualShock 3 wired and wireless on HEN.
 - [ ] Validate reconnect, simultaneous input, analog sweep, drift observation and vibration stop.
 
 ## Important
-A PKG must not be advertised as built or tested until the artifact exists and installation/runtime checks have passed on hardware.
-
+The first CI artifact is a development prototype, not a final release. The current UI writes diagnostic text to stdout/TTY rather than presenting the planned HDMI dashboard. The PKG has not yet been validated by installing and running it on a physical PS3. Do not advertise it as release-ready until package inspection and console tests pass.
 
 ## Current implementation note
-
-The initial native input prototype is in `ps3/source/main.c` with a PSL1GHT Makefile. It polls pad ports, reads digital/analog/pressure data, tracks fresh neutral reports for a cautious drift observation, and has a bounded development vibration trigger. It currently writes to stdout/TTY rather than the final HDMI dashboard. The current development environment has no `ppu-gcc` or configured `PSL1GHT`, so no SELF/PKG has been built. CFW and HEN remain unverified until physical console tests pass.
+The initial native input prototype is in `ps3/source/main.c` with a PSL1GHT Makefile. It polls pad ports, reads digital/analog/pressure data, tracks fresh neutral reports for a cautious drift observation, and has a bounded development vibration trigger. CFW and HEN remain unverified until physical console tests pass.
