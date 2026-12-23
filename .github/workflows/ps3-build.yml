@@ -46,7 +46,6 @@ jobs:
           command -v make_self_npdrm || true
           sudo ldconfig
           ppu-gcc --version
-          command -v rsx-cg-compiler
 
       - name: Build SELF and PKG
         working-directory: ps3
